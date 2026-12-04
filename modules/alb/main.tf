@@ -46,6 +46,7 @@ resource "aws_s3_bucket_public_access_block" "logs" {
 }
 
 # S3 bucket server-side encryption configuration for ALB access logs bucket
+#trivy:ignore:AWS-0132 - The only server-side encryption option that's supported is Amazon S3-managed keys (SSE-S3).
 resource "aws_s3_bucket_server_side_encryption_configuration" "logs" {
   bucket = aws_s3_bucket.logs.id
   rule {
@@ -87,6 +88,7 @@ resource "aws_s3_bucket_policy" "alb_access_logs" {
 }
 
 # Application Load Balancer (ALB) resource definition
+#trivy:ignore:AWS-0053 - It's the internet-facing entry point by design.
 resource "aws_lb" "this" {
   depends_on                 = [aws_s3_bucket_policy.alb_access_logs] # Ensure the ALB is created after the S3 bucket policy for access logs is in place
   name                       = "${var.project}-${var.environment}-alb"
@@ -129,6 +131,7 @@ resource "aws_lb_target_group" "this" {
 }
 
 # Listener for the ALB to forward HTTP traffic to the target group
+#trivy:ignore:AWS-0054 - No domain or ACM certificate in this project; listed under Known limitations.
 resource "aws_lb_listener" "this" {
   load_balancer_arn = aws_lb.this.arn
   port              = 80

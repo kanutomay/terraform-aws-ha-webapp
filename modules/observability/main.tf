@@ -1,6 +1,7 @@
 # Observability module main configuration
 
 # SNS topic for observability notifications
+#trivy:ignore:AWS-0095 - Needs a CMK with a CloudWatch key policy (AWS-managed key blocks alarm publishing); deferred for demo scope/cost.
 resource "aws_sns_topic" "this" {
   name = "${var.project}-${var.environment}-observability-topic"
   tags = {
@@ -16,6 +17,7 @@ resource "aws_sns_topic_subscription" "this" {
 }
 
 # Route 53 health check metrics and their alarm are in us-east-1. Create only if region is not us-east-1.
+#trivy:ignore:AWS-0095 - Needs a CMK with a CloudWatch key policy (AWS-managed key blocks alarm publishing); deferred for demo scope/cost.
 resource "aws_sns_topic" "route53" {
   count  = data.aws_region.current.region == "us-east-1" ? 0 : 1
   region = "us-east-1"
@@ -49,6 +51,7 @@ resource "aws_s3_bucket_public_access_block" "logs" {
 }
 
 # S3 bucket server-side encryption configuration for VPC flow logs bucket
+#trivy:ignore:AWS-0132 - Using CMK would increase the costs. SSE-S3 is enough for a demo.
 resource "aws_s3_bucket_server_side_encryption_configuration" "logs" {
   bucket = aws_s3_bucket.logs.id
   rule {

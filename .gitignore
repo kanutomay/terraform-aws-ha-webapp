@@ -1,6 +1,9 @@
 # Exclude providers json schema file
 schema.json
 
+# Exclude trivy output log
+*trivy*.log
+
 # Exclude project guidelines file
 project_guidelines.md
 
