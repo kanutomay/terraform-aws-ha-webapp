@@ -26,7 +26,7 @@ jobs:
   static-checks:
     runs-on: ubuntu-latest
     env:
-      TF_ROOT_DIR: ./envs/dev/
+      TF_ROOT_DIR: ./envs/dev
     permissions:
       contents: read
     steps:
@@ -96,5 +96,9 @@ jobs:
         with:
           working-dir: ${{ env.TF_ROOT_DIR }},./modules/alb,./modules/compute,./modules/network,./modules/observability
           fail-on-diff: true
+
+      - name: Debug - show docs diff
+        if: failure()
+        run: git diff
 
 
