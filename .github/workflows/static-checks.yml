@@ -81,23 +81,19 @@ jobs:
         uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
         with:
           version: v0.77.0
-          # cache-dir: ${{ runner.temp }}/trivy  # Directory to store Trivy cache outside the repository
+          cache-dir: ${{ runner.temp }}/trivy  # Directory to store Trivy cache outside the repository
           scan-type: config
           scan-ref: .
           severity: HIGH,CRITICAL
           exit-code: "1"
 
-      - name: Debug working tree
-        run: git status --porcelain
-
       - name: Verify terraform docs - root module
-        id: verify_terraform_docs
+        id: verify_terraform_docs_root
         uses: terraform-docs/gh-actions@6de6da0cefcc6b4b7a5cbea4d79d97060733093c # v1.4.1
         with:
           working-dir: ${{ env.TF_ROOT_DIR }}
           config-file: .terraform-docs-root.yml
           output-method: "" # Set as an empty string if `output.mode` and `output.file` are defined in config-file
-          # template: ""
           fail-on-diff: true
 
       - name: Verify terraform docs - leaf modules
@@ -107,12 +103,15 @@ jobs:
           working-dir: modules/alb,modules/compute,modules/network,modules/observability
           config-file: .terraform-docs-leaf.yml
           output-method: "" # Set as an empty string if `output.mode` and `output.file` are defined in config-file
-          # template: ""
           fail-on-diff: true
 
-      - name: Debug - show docs diff
-        if: failure()
+      - name: Show docs diff on failure
+        id: debug_docs_diff
+        if: >-
+          failure() &&
+          (steps.verify_terraform_docs_root.outcome == 'failure' ||
+          steps.verify_terraform_docs_leaf.outcome == 'failure')
         run: |
-          git diff --cached
+          git diff HEAD
 
 
