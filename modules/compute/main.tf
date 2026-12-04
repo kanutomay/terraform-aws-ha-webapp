@@ -38,6 +38,7 @@ resource "aws_vpc_security_group_ingress_rule" "http_from_alb" {
   ip_protocol                  = "tcp"
 }
 
+#trivy:ignore:AWS-0104 - Outbound needed for SSM, dnf updates and ICMP egress validation.
 resource "aws_vpc_security_group_egress_rule" "all_out" {
   security_group_id = aws_security_group.this.id
   from_port         = 0
