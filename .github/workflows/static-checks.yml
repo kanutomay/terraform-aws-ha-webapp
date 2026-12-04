@@ -81,7 +81,7 @@ jobs:
         uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
         with:
           version: v0.77.0
-          cache-dir: ${{ runner.temp }}/trivy  # Directory to store Trivy cache outside the repository
+          # cache-dir: ${{ runner.temp }}/trivy  # Directory to store Trivy cache outside the repository
           scan-type: config
           scan-ref: .
           severity: HIGH,CRITICAL
@@ -100,8 +100,6 @@ jobs:
       - name: Debug - show docs diff
         if: failure()
         run: |
-          git status --porcelain
-          git diff --stat
           git diff --cached
 
 

@@ -1,0 +1,13 @@
+formatter: "markdown table"
+version: ">= 0.20.0, < 0.21.0"
+
+sections:
+  hide: [header, footer, providers, data-sources, modules]
+
+output:
+  file: README.md
+  mode: inject
+
+settings:
+  indent: 2
+  lockfile: false

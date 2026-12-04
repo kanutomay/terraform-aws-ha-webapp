@@ -54,30 +54,28 @@ email addresses, credentials, plans, state, or local variable files.
 
 ## Updating generated references
 
-From the project directory, regenerate the sections between the terraform-docs
-markers without replacing the handwritten text:
+Regenerate the sections between the terraform-docs markers without replacing
+the handwritten text. The script runs terraform-docs v0.20.0 in a container
+(Podman), the same version CI uses, with the settings in
+`.terraform-docs-leaf.yml` (modules) and `.terraform-docs-root.yml` (this root
+module):
 
 ```sh
-for module in network alb compute observability; do
-  terraform-docs markdown table --hide header,footer,providers,modules,data-sources \
-    --lockfile=false --output-file README.md --output-mode inject "modules/$module"
-done
-terraform-docs markdown table --hide header,footer,providers,data-sources \
-  --lockfile=false --output-file README.md --output-mode inject envs/dev
+./scripts/gen-docs.sh
 ```
 
 <!-- BEGIN_TF_DOCS -->
 ## Requirements
 
 | Name | Version |
-| ---- | ------- |
+|------|---------|
 | <a name="requirement_terraform"></a> [terraform](#requirement\_terraform) | >= 1.11 |
 | <a name="requirement_aws"></a> [aws](#requirement\_aws) | ~> 6.0 |
 
 ## Modules
 
 | Name | Source | Version |
-| ---- | ------ | ------- |
+|------|--------|---------|
 | <a name="module_alb"></a> [alb](#module\_alb) | ../../modules/alb | n/a |
 | <a name="module_compute"></a> [compute](#module\_compute) | ../../modules/compute | n/a |
 | <a name="module_network"></a> [network](#module\_network) | ../../modules/network | n/a |
@@ -90,7 +88,7 @@ No resources.
 ## Inputs
 
 | Name | Description | Type | Default | Required |
-| ---- | ----------- | ---- | ------- | :------: |
+|------|-------------|------|---------|:--------:|
 | <a name="input_asg_max_size"></a> [asg\_max\_size](#input\_asg\_max\_size) | The maximum size of the auto scaling group | `number` | n/a | yes |
 | <a name="input_asg_min_size"></a> [asg\_min\_size](#input\_asg\_min\_size) | The minimum size of the auto scaling group | `number` | n/a | yes |
 | <a name="input_azs"></a> [azs](#input\_azs) | The availability zones | `list(string)` | n/a | yes |
@@ -105,7 +103,7 @@ No resources.
 ## Outputs
 
 | Name | Description |
-| ---- | ----------- |
+|------|-------------|
 | <a name="output_alb_info"></a> [alb\_info](#output\_alb\_info) | Information about the ALB and associated resources |
 | <a name="output_compute_info"></a> [compute\_info](#output\_compute\_info) | Information about the compute module |
 | <a name="output_deployment_input_info"></a> [deployment\_input\_info](#output\_deployment\_input\_info) | Information about the deployment |
