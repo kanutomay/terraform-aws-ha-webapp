@@ -14,3 +14,4 @@ for d in modules/alb modules/compute modules/network modules/observability; do
   tfdocs -c .terraform-docs-leaf.yml "$d"
 done
 tfdocs -c .terraform-docs-root.yml envs/dev
+tfdocs -c .terraform-docs-root.yml bootstrap/github-oidc
