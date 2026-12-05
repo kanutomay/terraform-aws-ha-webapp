@@ -17,6 +17,12 @@ variable "github_repository" {
   default     = "kanutomay/terraform-aws-ha-webapp"
 }
 
+variable "github_repo_sub_claim_prefix" {
+  description = "The prefix for the GitHub repository sub claim in the OIDC token"
+  type        = string
+  default     = "repo:kanutomay@66135891/terraform-aws-ha-webapp@1472644580"
+}
+
 variable "terraform_state_bucket" {
   description = "The ha-webapp S3 bucket name for storing the Terraform state"
   type        = string

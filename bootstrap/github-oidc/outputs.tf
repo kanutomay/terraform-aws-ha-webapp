@@ -23,3 +23,8 @@ output "github_repository" {
   description = "The ha-webapp GitHub repository in the format owner/repo"
   value       = var.github_repository
 }
+
+output "github_repo_sub_claim_prefix" {
+  description = "The prefix for the GitHub repository sub claim in the OIDC token"
+  value       = var.github_repo_sub_claim_prefix
+}

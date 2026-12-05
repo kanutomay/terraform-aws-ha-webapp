@@ -1,3 +1,5 @@
+# Static Checks Workflow for Terraform project
+
 name: Static Checks
 
 # Events that trigger the workflow

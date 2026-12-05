@@ -52,6 +52,29 @@ terraform plan
 terraform apply
 ```
 
+## Post-Deployment: GitHub Secrets and Variables
+
+After successfully applying this bootstrap configuration, configure GitHub secrets and variables for your repository:
+
+```sh
+# From the repository root
+./scripts/setup_gh_vars_secrets.sh
+```
+
+This script sets up all required GitHub Actions secrets and variables needed for your CI/CD workflows to function properly.
+
+## Documentation
+
+After infrastructure changes, regenerate the README documentation references:
+
+```sh
+# From the repository root
+./scripts/gen-docs.sh
+```
+
+This updates the auto-generated Terraform documentation tables in all README files.
+
+
 ## Configuration
 
 Set the required variables in `terraform.tfvars`:
@@ -108,6 +131,7 @@ No modules.
 
 | Name | Description | Type | Default | Required |
 |------|-------------|------|---------|:--------:|
+| <a name="input_github_repo_sub_claim_prefix"></a> [github\_repo\_sub\_claim\_prefix](#input\_github\_repo\_sub\_claim\_prefix) | The prefix for the GitHub repository sub claim in the OIDC token | `string` | `"repo:kanutomay@66135891/terraform-aws-ha-webapp@1472644580"` | no |
 | <a name="input_github_repository"></a> [github\_repository](#input\_github\_repository) | The ha-webapp GitHub repository in the format owner/repo | `string` | `"kanutomay/terraform-aws-ha-webapp"` | no |
 | <a name="input_project"></a> [project](#input\_project) | The project name for the ha-webapp | `string` | `"ha-webapp"` | no |
 | <a name="input_region"></a> [region](#input\_region) | The AWS region for the ha-webapp | `string` | `"us-east-1"` | no |
@@ -120,6 +144,7 @@ No modules.
 |------|-------------|
 | <a name="output_aws_region"></a> [aws\_region](#output\_aws\_region) | The AWS region for the ha-webapp |
 | <a name="output_github_oidc_role_arn"></a> [github\_oidc\_role\_arn](#output\_github\_oidc\_role\_arn) | The ARN of the GitHub Actions OIDC role |
+| <a name="output_github_repo_sub_claim_prefix"></a> [github\_repo\_sub\_claim\_prefix](#output\_github\_repo\_sub\_claim\_prefix) | The prefix for the GitHub repository sub claim in the OIDC token |
 | <a name="output_github_repository"></a> [github\_repository](#output\_github\_repository) | The ha-webapp GitHub repository in the format owner/repo |
 | <a name="output_terraform_state_bucket"></a> [terraform\_state\_bucket](#output\_terraform\_state\_bucket) | The name of the Terraform state bucket |
 | <a name="output_terraform_state_key"></a> [terraform\_state\_key](#output\_terraform\_state\_key) | The key for the Terraform state file in the S3 bucket |
