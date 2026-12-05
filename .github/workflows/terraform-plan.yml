@@ -17,6 +17,8 @@ env:
 
 on:
   pull_request:
+    branches:
+      - main
 
  # Prevent multiple runs of the same workflow on the same branch from running concurrently
 concurrency:
