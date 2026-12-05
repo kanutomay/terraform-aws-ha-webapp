@@ -1,6 +1,9 @@
 # Exclude providers json schema file
 schema.json
 
+# Exclude secrets environment file
+*secrets.env
+
 # Exclude trivy output log
 *trivy*.log
 
