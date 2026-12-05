@@ -1,28 +1,28 @@
 # Terraform variables definition
 variable "project" {
-  description = "The project name"
+  description = "The project name for the ha-webapp"
   type        = string
   default     = "ha-webapp"
 }
 
 variable "region" {
-  description = "The AWS region"
+  description = "The AWS region for the ha-webapp"
   type        = string
   default     = "us-east-1"
 }
 
 variable "github_repository" {
-  description = "The GitHub repository in the format owner/repo"
+  description = "The ha-webapp GitHub repository in the format owner/repo"
   type        = string
   default     = "kanutomay/terraform-aws-ha-webapp"
 }
 
 variable "terraform_state_bucket" {
-  description = "The S3 bucket name for storing Terraform state"
+  description = "The ha-webapp S3 bucket name for storing the Terraform state"
   type        = string
 }
 
 variable "terraform_state_key" {
-  description = "The key for the Terraform state file in the S3 bucket"
+  description = "The ha-webapp key for the Terraform state file in the S3 bucket"
   type        = string
 }
