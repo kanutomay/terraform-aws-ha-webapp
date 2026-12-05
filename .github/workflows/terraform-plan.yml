@@ -22,7 +22,7 @@ on:
     branches:
       - main
 
- # Prevent multiple runs of the same workflow on the same branch from running concurrently
+# Prevent multiple runs of the same workflow on the same branch from running concurrently
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
@@ -38,13 +38,19 @@ jobs:
       - name: Configure AWS Credentials
         uses: aws-actions/configure-aws-credentials@dc15517bef6b1d2dbba9c6871a971c61ecfbc08e  # v6.3.2
         with:
-          aws-region: ${{ vars.AWS_REGION }}
-          role-to-assume: ${{ secrets.AWS_ROLE_TO_ASSUME }}
-          role-session-name: ${{ env.ROLE_SESSION_NAME }}
+          aws-region: $AWS_REGION
+          role-to-assume: $AWS_ROLE_TO_ASSUME
+          role-session-name: $ROLE_SESSION_NAME
           mask-aws-account-id: true
 
       - name: Get AWS Identity
         run: aws sts get-caller-identity
+
+      - name: Mask notification emails
+        run: |
+          for e in $(echo "$TF_VAR_EMAILS_LIST" | jq -r '.[]'); do
+            echo "::add-mask::$e"
+          done
 
       - name: Setup Terraform
         id: setup_terraform
@@ -57,13 +63,13 @@ jobs:
         working-directory: ${{ env.TF_ROOT_DIR }}
         run: |
           terraform init -input=false \
-          -backend-config="bucket=${{ secrets.TF_STATE_BUCKET }}" \
-          -backend-config="key=${{ vars.TF_STATE_KEY }}" \
-          -backend-config="region=${{ vars.AWS_REGION }}"
+          -backend-config="bucket=$TF_STATE_BUCKET" \
+          -backend-config="key=$TF_STATE_KEY" \
+          -backend-config="region=$AWS_REGION"
 
       - name: Terraform Plan
         id: terraform_plan
-        working-directory: ${{ env.TF_ROOT_DIR }}
+        working-directory: $TF_ROOT_DIR
         run: |
           terraform plan -input=false -no-color \
           -var-file=terraform.tfvars.example \
