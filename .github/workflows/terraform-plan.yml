@@ -20,6 +20,8 @@ concurrency:
 
 jobs:
   terraform-plan:
+    # Only run this job if the pull request is from the same repository
+    if: github.event.pull_request.head.repo.full_name == github.repository
     env:
       AWS_REGION: ${{ vars.AWS_REGION }}
       TF_STATE_BUCKET: ${{ secrets.TF_STATE_BUCKET }}
@@ -84,25 +86,18 @@ jobs:
         working-directory: ${{ env.TF_ROOT_DIR }}
         run: |
           SUMMARY=$(terraform show -no-color .tfplan | grep -E '^(Plan:|No changes)')
-          printf '### 📝 Terraform Plan Summary\n`%s`\n\n[Full plan in the run log](%s)\n' "$SUMMARY" "$RUN_URL" > comment.md
+          ACTIONS="$(
+            terraform show -no-color .tfplan |
+              sed -nE '
+                /will be|must be replaced/ {
+                  s/[[:alnum:]_.%+-]+@[[:alnum:].-]+\.[[:alpha:]]{2,}/[email redacted]/g
+                  p
+                }
+              '
+          )"
+          if [[ -z "$ACTIONS" ]]; then
+            ACTIONS="No matching resource action lines found."
+          fi
+          printf '### 📝 Terraform Plan Summary\n`%s`\n\nActions:\n%s\n\n[Full plan in the run log](%s)\n' "$SUMMARY" "$ACTIONS" "$RUN_URL" > comment.md
           gh pr comment "$PR_NUMBER" --body-file comment.md --edit-last --create-if-none
 
-
-      # - name: Terraform Plan PR Comment - borchero
-      #   id: terraform_plan_comment_borchero
-      #   uses: borchero/terraform-plan-comment@f585438eda2fa77c6f275994b92aeccd86ef3542 # v3.2.0
-      #   with:
-      #     planfile: .tfplan
-      #     token: ${{ github.token }}
-      #     header: 📝 Terraform Plan
-      #     working-directory: ${{ env.TF_ROOT_DIR }}
-
-      # - name: Terraform Plan PR Comment - marocchino
-      #   id: terraform_plan_comment_marocchino
-      #   uses: marocchino/sticky-pull-request-comment@v2
-      #   with:
-      #     header: 📝 Terraform Plan
-      #     message: |
-      #       \`\`\`
-      #       ${{ steps.terraform_plan.outputs.stdout }}
-      #       \`\`\`
