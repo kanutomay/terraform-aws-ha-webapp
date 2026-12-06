@@ -7,15 +7,6 @@ permissions:
   id-token: write  # Required for OIDC authentication with AWS (JWT token)
   pull-requests: write   # Required to manage pull request comments
 
-env:
-  AWS_REGION: ${{ vars.AWS_REGION }}
-  TF_STATE_BUCKET: ${{ secrets.TF_STATE_BUCKET }}
-  TF_STATE_KEY: ${{ vars.TF_STATE_KEY }}
-  TF_VAR_EMAILS_LIST: ${{ secrets.TF_VAR_EMAILS_LIST }}
-  AWS_ROLE_TO_ASSUME: ${{ secrets.AWS_ROLE_TO_ASSUME }}
-  ROLE_SESSION_NAME: gha-plan-${{ github.run_id }}
-  TF_ROOT_DIR: ./envs/dev
-
 # Events that trigger the workflow
 on:
   pull_request:
@@ -29,6 +20,14 @@ concurrency:
 
 jobs:
   terraform-plan:
+    env:
+      AWS_REGION: ${{ vars.AWS_REGION }}
+      TF_STATE_BUCKET: ${{ secrets.TF_STATE_BUCKET }}
+      TF_STATE_KEY: ${{ vars.TF_STATE_KEY }}
+      TF_VAR_EMAILS_LIST: ${{ secrets.TF_VAR_EMAILS_LIST }}
+      AWS_ROLE_TO_ASSUME: ${{ secrets.AWS_ROLE_TO_ASSUME }}
+      ROLE_SESSION_NAME: gha-plan-${{ github.run_id }}
+      TF_ROOT_DIR: ./envs/dev
     runs-on: ubuntu-latest
     steps:
       - name: Checkout code
