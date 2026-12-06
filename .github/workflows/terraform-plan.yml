@@ -75,14 +75,26 @@ jobs:
           -var="emails_list=$TF_VAR_EMAILS_LIST" \
           -out=.tfplan
 
-      - name: Terraform Plan PR Comment - borchero
-        id: terraform_plan_comment_borchero
-        uses: borchero/terraform-plan-comment@f585438eda2fa77c6f275994b92aeccd86ef3542 # v3.2.0
-        with:
-          planfile: .tfplan
-          token: ${{ github.token }}
-          header: 📝 Terraform Plan
-          working-directory: ${{ env.TF_ROOT_DIR }}
+      - name: Terraform Plan Summary PR Comment
+        id: terraform_plan_summary_comment
+        env:
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        working-directory: ${{ env.TF_ROOT_DIR }}
+        run: |
+          SUMMARY=$(terraform show -no-color .tfplan | grep -E '^(Plan:|No changes)')
+          printf '### 📝 Terraform Plan Summary\n`%s`\n\n[Full plan in the run log](%s)\n' "$SUMMARY" "$RUN_URL" > comment.md
+          gh pr comment "$PR_NUMBER" --body-file comment.md --edit-last --create-if-none
+
+
+      # - name: Terraform Plan PR Comment - borchero
+      #   id: terraform_plan_comment_borchero
+      #   uses: borchero/terraform-plan-comment@f585438eda2fa77c6f275994b92aeccd86ef3542 # v3.2.0
+      #   with:
+      #     planfile: .tfplan
+      #     token: ${{ github.token }}
+      #     header: 📝 Terraform Plan
+      #     working-directory: ${{ env.TF_ROOT_DIR }}
 
       # - name: Terraform Plan PR Comment - marocchino
       #   id: terraform_plan_comment_marocchino
