@@ -91,7 +91,7 @@ jobs:
           for e in $(jq -r '.[]' <<<"$TF_VAR_EMAILS_LIST"); do
             ACTIONS=$(E="$e" perl -pe 's/\Q$ENV{E}\E/[redacted]/g' <<<"$ACTIONS")
           done
-          ##ACTIONS=$(sed -E 's/[[:alnum:]_.%+-]+@[[:alnum:].-]+\.[[:alpha:]]{2,}/[redacted]/g' <<<"$ACTIONS")
+          ACTIONS=$(sed -E 's/[[:alnum:]_.%+-]+@[[:alnum:].-]+\.[[:alpha:]]{2,}/[redacted]/g' <<<"$ACTIONS")
           if [[ -z "$ACTIONS" ]]; then
             ACTIONS="No matching resource action lines found."
           fi
