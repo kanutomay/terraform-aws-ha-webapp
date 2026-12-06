@@ -86,16 +86,34 @@ jobs:
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         working-directory: ${{ env.TF_ROOT_DIR }}
         run: |
-          SUMMARY=$(terraform show -no-color .tfplan | grep -E '^(Plan:|No changes)' || true )
-          ACTIONS=$(terraform show -no-color .tfplan | grep -E '(will be|must be)' || true )
+          # Fail the step if terraform show fails.
+          PLAN_OUTPUT=$(terraform show -no-color .tfplan) || exit 1
+          grep_plan() {
+            local status
+            if grep -E "$1" <<< "$PLAN_OUTPUT"; then
+              return 0
+            else
+              status=$?
+              if (( status != 1 )); then
+                return "$status"
+              fi
+            fi
+          }
+          # Extract summary and actions from the plan output using grep_plan function
+          SUMMARY=$(grep_plan '^(Plan:|No changes)') || exit $?
+          ACTIONS=$(grep_plan '^[[:space:]]*#.*(will be|must be)') || exit $?
+
+          # Set default values for SUMMARY and ACTIONS if they are empty - ${variable:-default}
+          SUMMARY=${SUMMARY:-"No summary found."}
+          ACTIONS=${ACTIONS:-"No matching resource action lines found."}
+          # Redact email addresses in the ACTIONS variable
           for e in $(jq -r '.[]' <<<"$TF_VAR_EMAILS_LIST"); do
             ACTIONS=$(E="$e" perl -pe 's/\Q$ENV{E}\E/[redacted]/g' <<<"$ACTIONS")
           done
           ACTIONS=$(sed -E 's/[[:alnum:]_.%+-]+@[[:alnum:].-]+\.[[:alpha:]]{2,}/[redacted]/g' <<<"$ACTIONS")
-          if [[ -z "$ACTIONS" ]]; then
-            ACTIONS="No matching resource action lines found."
-          fi
+          # Print to markdown file the final Summary and redacted ACTIONS
           printf '### 📝 Terraform Plan Summary\n`%s`\n\n<details><summary>Resource actions</summary>\n\n```text\n%s\n```\n</details>\n\n[Full plan in the run log](%s)\n' \
             "$SUMMARY" "$ACTIONS" "$RUN_URL" > comment.md
+          # Post the comment to the pull request using the GitHub CLI
           gh pr comment "$PR_NUMBER" --body-file comment.md --edit-last --create-if-none
 
