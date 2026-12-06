@@ -86,18 +86,13 @@ jobs:
         working-directory: ${{ env.TF_ROOT_DIR }}
         run: |
           SUMMARY=$(terraform show -no-color .tfplan | grep -E '^(Plan:|No changes)')
-          ACTIONS="$(
-            terraform show -no-color .tfplan |
-              sed -nE '
-                /will be|must be replaced/ {
-                  s/[[:alnum:]_.%+-]+@[[:alnum:].-]+\.[[:alpha:]]{2,}/[email redacted]/g
-                  p
-                }
-              '
-          )"
+          for e in $(jq -r '.[]' <<<"$TF_VAR_EMAILS_LIST"); do
+            ACTIONS=$(perl -pe "s/\Q$e\E/[redacted]/g" <<<"$ACTIONS")
+          done
           if [[ -z "$ACTIONS" ]]; then
             ACTIONS="No matching resource action lines found."
           fi
-          printf '### 📝 Terraform Plan Summary\n`%s`\n\nActions:\n%s\n\n[Full plan in the run log](%s)\n' "$SUMMARY" "$ACTIONS" "$RUN_URL" > comment.md
+          printf '### 📝 Terraform Plan Summary\n`%s`\n\n<details><summary>Resource actions</summary>\n\n```text\n%s\n```\n</details>\n\n[Full plan in the run log](%s)\n' \
+            "$SUMMARY" "$ACTIONS" "$RUN_URL" > comment.md
           gh pr comment "$PR_NUMBER" --body-file comment.md --edit-last --create-if-none
 
