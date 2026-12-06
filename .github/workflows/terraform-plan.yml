@@ -72,4 +72,24 @@ jobs:
         run: |
           terraform plan -input=false -no-color \
           -var-file=terraform.tfvars.example \
-          -var="emails_list=$TF_VAR_EMAILS_LIST"
+          -var="emails_list=$TF_VAR_EMAILS_LIST" \
+          -out=.tfplan
+
+      - name: Terraform Plan PR Comment - borchero
+        id: terraform_plan_comment_borchero
+        uses: borchero/terraform-plan-comment@f585438eda2fa77c6f275994b92aeccd86ef3542 # v3.2.0
+        with:
+          planfile: .tfplan
+          token: ${{ github.token }}
+          header: 📝 Terraform Plan
+          working-directory: ${{ env.TF_ROOT_DIR }}
+
+      # - name: Terraform Plan PR Comment - marocchino
+      #   id: terraform_plan_comment_marocchino
+      #   uses: marocchino/sticky-pull-request-comment@v2
+      #   with:
+      #     header: 📝 Terraform Plan
+      #     message: |
+      #       \`\`\`
+      #       ${{ steps.terraform_plan.outputs.stdout }}
+      #       \`\`\`
