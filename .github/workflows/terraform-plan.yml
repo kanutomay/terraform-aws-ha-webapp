@@ -78,6 +78,7 @@ jobs:
       - name: Terraform Plan Summary PR Comment
         id: terraform_plan_summary_comment
         env:
+          GH_TOKEN: ${{ github.token }} # GitHub token for commenting on the PR
           PR_NUMBER: ${{ github.event.pull_request.number }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         working-directory: ${{ env.TF_ROOT_DIR }}
