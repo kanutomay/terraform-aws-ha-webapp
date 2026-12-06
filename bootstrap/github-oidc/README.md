@@ -80,11 +80,63 @@ This updates the auto-generated Terraform documentation tables in all README fil
 Set the required variables in `terraform.tfvars`:
 
 ```hcl
-terraform_state_bucket = "your-terraform-state-bucket"
-terraform_state_key    = "your/key/terraform.tfstate"
-github_repository      = "your-org/your-repo"
-project                = "your-project-name"
+terraform_state_bucket       = "your-terraform-state-bucket"
+terraform_state_key          = "your/key/terraform.tfstate"
+github_repository            = "your-org/your-repo"
+github_repo_sub_claim_prefix = "repo:your-org@OWNER-ID/your-repo@REPO-ID"
+project                      = "your-project-name"
 ```
+
+The subject prefix above is an example of the immutable format; use the value
+for your repository as described below. `github_repository` alone does not set
+the role's subject condition.
+
+## GitHub OIDC Subject and Immutable IDs
+
+The IAM role's trust policy requires an exact match for both the audience
+`sts.amazonaws.com` and the OIDC subject (`sub`). For a `pull_request` job
+without a GitHub environment, this configuration constructs the subject as
+`github_repo_sub_claim_prefix` followed by `:pull_request`.
+
+GitHub's immutable subject format includes the numeric owner and repository
+IDs in the prefix:
+
+```text
+repo:OWNER@OWNER-ID/REPO@REPO-ID:pull_request
+```
+
+The IDs prevent a different repository from matching the same subject if a
+name is reused. GitHub uses this format for repositories created after July 15,
+2026, and for older repositories that opted in; renames or transfers after that
+date also move repositories to the immutable format. Older repositories may
+still use the legacy `repo:OWNER/REPO:pull_request` format. Because the subject
+also contains names, a rename or transfer can require a trust policy update
+even when IDs are included. See
+[GitHub's immutable subject documentation](https://docs.github.com/en/actions/reference/security/oidc#immutable-subject-claims).
+
+To check your repository's OIDC settings, authenticate with `gh` and run:
+
+```sh
+gh api repos/OWNER/REPO/actions/oidc/customization/sub
+```
+
+For the default subject template, use the returned `sub_claim_prefix` as
+`github_repo_sub_claim_prefix`, without adding `:pull_request`; Terraform adds
+that suffix. `use_default: true` does not mean that immutable IDs are disabled:
+check `use_immutable_subject` and the returned prefix. If the prefix is not
+returned, check your repository's settings and the actual subject used by the
+workflow rather than guessing. A customized subject template or a job using a
+GitHub environment can change the full subject format; this configuration's
+fixed `:pull_request` suffix would then need to be updated to match.
+
+If AWS rejects `AssumeRoleWithWebIdentity` with `AccessDenied`, check the
+workflow logs and the corresponding CloudTrail event in the AWS region used by
+the workflow. In the reported case, CloudTrail's `userIdentity.principalId`
+contained the actual subject with IDs, while the trust policy lacked them.
+Compare the subject, audience and role trust policy; a mismatch is one
+possible cause, not the only cause of an access denial. Update the Terraform
+variable, review and apply the bootstrap configuration with administrator
+credentials, then rerun the workflow. Do not print or share the raw OIDC token.
 
 ## Usage in GitHub Actions
 
