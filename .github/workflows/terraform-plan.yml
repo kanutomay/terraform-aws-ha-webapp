@@ -37,9 +37,9 @@ jobs:
       - name: Configure AWS Credentials
         uses: aws-actions/configure-aws-credentials@dc15517bef6b1d2dbba9c6871a971c61ecfbc08e  # v6.3.2
         with:
-          aws-region: $AWS_REGION
-          role-to-assume: $AWS_ROLE_TO_ASSUME
-          role-session-name: $ROLE_SESSION_NAME
+          aws-region: ${{ env.AWS_REGION }}
+          role-to-assume: ${{ env.AWS_ROLE_TO_ASSUME }}
+          role-session-name: ${{ env.ROLE_SESSION_NAME }}
           mask-aws-account-id: true
 
       - name: Get AWS Identity
@@ -68,7 +68,7 @@ jobs:
 
       - name: Terraform Plan
         id: terraform_plan
-        working-directory: $TF_ROOT_DIR
+        working-directory: ${{ env.TF_ROOT_DIR }}
         run: |
           terraform plan -input=false -no-color \
           -var-file=terraform.tfvars.example \
