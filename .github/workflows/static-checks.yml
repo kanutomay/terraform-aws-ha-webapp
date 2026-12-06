@@ -1,3 +1,5 @@
+# Static Checks Workflow for Terraform project
+
 name: Static Checks
 
 # Events that trigger the workflow
@@ -10,10 +12,6 @@ on:
     branches:
       - main
   pull_request:
-    paths-ignore:
-      - 'docs/**'
-      - 'validations/**'
-      - '**/*.png'
     branches:
       - main
 
@@ -27,6 +25,8 @@ jobs:
     runs-on: ubuntu-latest
     env:
       TF_ROOT_DIR: ./envs/dev
+      TF_MODULES_DIRS: modules/alb,modules/compute,modules/network,modules/observability
+      TF_BOOTSTRAP_DIR: ./bootstrap/github-oidc
     permissions:
       contents: read
     steps:
@@ -46,9 +46,18 @@ jobs:
           # Validate formatting
           terraform fmt -recursive -check
 
-      - name: Initialize & Validate Terraform
-        id: terraform_init_validate
+      - name: Initialize & Validate Terraform - root module
+        id: terraform_init_validate_root
         working-directory: ${{ env.TF_ROOT_DIR }}
+        run: |
+          # Initialize Terraform
+          terraform init -backend=false
+          # Validate Terraform configuration
+          terraform validate
+
+      - name: Initialize & Validate Terraform - bootstrap/github-oidc
+        id: terraform_init_validate_bootstrap
+        working-directory: ${{ env.TF_BOOTSTRAP_DIR }}
         run: |
           # Initialize Terraform
           terraform init -backend=false
@@ -100,8 +109,17 @@ jobs:
         id: verify_terraform_docs_leaf
         uses: terraform-docs/gh-actions@6de6da0cefcc6b4b7a5cbea4d79d97060733093c # v1.4.1
         with:
-          working-dir: modules/alb,modules/compute,modules/network,modules/observability
+          working-dir: ${{ env.TF_MODULES_DIRS }}
           config-file: .terraform-docs-leaf.yml
+          output-method: "" # Set as an empty string if `output.mode` and `output.file` are defined in config-file
+          fail-on-diff: true
+
+      - name: Verify terraform docs - bootstrap/github-oidc
+        id: verify_terraform_docs_bootstrap
+        uses: terraform-docs/gh-actions@6de6da0cefcc6b4b7a5cbea4d79d97060733093c # v1.4.1
+        with:
+          working-dir: ${{ env.TF_BOOTSTRAP_DIR }}
+          config-file: .terraform-docs-root.yml
           output-method: "" # Set as an empty string if `output.mode` and `output.file` are defined in config-file
           fail-on-diff: true
 
@@ -110,7 +128,8 @@ jobs:
         if: >-
           failure() &&
           (steps.verify_terraform_docs_root.outcome == 'failure' ||
-          steps.verify_terraform_docs_leaf.outcome == 'failure')
+          steps.verify_terraform_docs_leaf.outcome == 'failure' ||
+          steps.verify_terraform_docs_bootstrap.outcome == 'failure')
         run: |
           git diff HEAD
 

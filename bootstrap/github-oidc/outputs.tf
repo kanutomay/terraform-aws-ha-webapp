@@ -1,0 +1,30 @@
+# Outputs for the GitHub OIDC bootstrap
+output "github_oidc_role_arn" {
+  description = "The ARN of the GitHub Actions OIDC role"
+  value       = aws_iam_role.pr_plan.arn
+}
+
+output "terraform_state_bucket" {
+  description = "The name of the Terraform state bucket"
+  value       = var.terraform_state_bucket
+}
+
+output "terraform_state_key" {
+  description = "The key for the Terraform state file in the S3 bucket"
+  value       = var.terraform_state_key
+}
+
+output "aws_region" {
+  description = "The AWS region for the ha-webapp"
+  value       = var.region
+}
+
+output "github_repository" {
+  description = "The ha-webapp GitHub repository in the format owner/repo"
+  value       = var.github_repository
+}
+
+output "github_repo_sub_claim_prefix" {
+  description = "The prefix for the GitHub repository sub claim in the OIDC token"
+  value       = var.github_repo_sub_claim_prefix
+}
