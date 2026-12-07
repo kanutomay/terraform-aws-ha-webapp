@@ -180,7 +180,8 @@ data "aws_iam_policy_document" "tfplan_alb_module" {
       "wafv2:GetWebACLForResource"
     ]
     resources = [
-      "arn:aws:elasticloadbalancing:*:*:loadbalancer/app/*-alb/*"
+      "arn:aws:elasticloadbalancing:*:*:loadbalancer/app/*-alb/*",
+      "arn:aws:wafv2:*:*:regional/webacl/*/*"
     ]
   }
   statement {
@@ -283,7 +284,19 @@ data "aws_iam_policy_document" "tfplan_observability_module" {
       "s3:GetObject",
       "s3:GetBucketLocation",
       "s3:GetBucketPolicy",
-      "s3:GetLifecycleConfiguration"
+      "s3:GetBucketAcl",
+      "s3:GetBucketCORS",
+      "s3:GetBucketWebsite",
+      "s3:GetBucketVersioning",
+      "s3:GetAccelerateConfiguration",
+      "s3:GetBucketRequestPayment",
+      "s3:GetBucketLogging",
+      "s3:GetLifecycleConfiguration",
+      "s3:GetReplicationConfiguration",
+      "s3:GetEncryptionConfiguration",
+      "s3:GetBucketObjectLockConfiguration",
+      "s3:GetBucketPublicAccessBlock",
+      "s3:GetBucketTagging"
     ]
     resources = [
       "arn:aws:s3:::*-flowlogs",
@@ -299,5 +312,25 @@ data "aws_iam_policy_document" "tfplan_observability_module" {
       "route53:GetHealthCheckStatus"
     ]
     resources = ["*"]
+  }
+  statement {
+    sid    = "Statement4"
+    effect = "Allow"
+    actions = [
+      "sns:ListTagsForResource"
+    ]
+    resources = [
+      "arn:aws:sns:*:*:*-observability-topic"
+    ]
+  }
+  statement {
+    sid    = "Statement5"
+    effect = "Allow"
+    actions = [
+      "route53:ListTagsForResource"
+    ]
+    resources = [
+      "arn:aws:route53:::healthcheck/*"
+    ]
   }
 }

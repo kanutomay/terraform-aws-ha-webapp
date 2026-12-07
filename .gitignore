@@ -10,6 +10,9 @@ schema.json
 # Exclude project guidelines file
 project_guidelines.md
 
+# Exclude error log files
+bootstrap/github-oidc/issues/
+
 # Exclude HCL tests generated files
 envs/dev/tests
 envs/dev/**/*.hcltest*
