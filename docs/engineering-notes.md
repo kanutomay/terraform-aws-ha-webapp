@@ -56,9 +56,19 @@ See [validation results](validation-results.md) for what was actually observed.
   versioning and access controls must be configured separately. Log buckets
   use `force_destroy` in dev; nonempty buckets outside dev can block destroy.
 
+## CI and IAM
+
+- GitHub Actions uses OIDC instead of stored AWS access keys. The plan role
+  has custom read policies and access to the application state and lock file.
+- AWS authentication and PR commenting run in separate jobs. Only a
+  counts-only plan summary passes between them.
+- Testing the role against live state exposed provider read permissions that
+  were not apparent from the configuration alone. CloudTrail helped identify
+  the missing actions; the policies will need maintenance as the stack changes.
+
 ## Follow-up
 
-Potential improvements include CI/CD with OIDC, a maintained Terraform test
-suite, WAF logging, HTTPS, and additional environments. The module reference
-sections are generated with terraform-docs; regeneration instructions are in
-the [dev root README](../envs/dev/README.md).
+Potential improvements include a maintained Terraform test suite, WAF logging,
+HTTPS, an approval-gated apply workflow, and additional environments. The module
+reference sections are generated with terraform-docs; regeneration instructions
+are in the [dev root README](../envs/dev/README.md).

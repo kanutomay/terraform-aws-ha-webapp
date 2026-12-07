@@ -20,16 +20,20 @@ configured.
 | SSM instead of SSH | IAM-controlled, audited access with no inbound management ports, bastion host or key pairs. Requires the SSM agent, an instance role and an outbound path (NAT). |
 | One-way module dependencies | `network → alb → compute → observability`, wired only in the root, avoids circular references and keeps each module reusable on its own. |
 | Independently managed S3 backend | State, versioning and locking live outside this stack, so `terraform destroy` can never delete its own state. Requires a one-time bootstrap of the bucket. |
+| Keyless CI with a separate OIDC bootstrap | GitHub Actions assumes an AWS role through OIDC, so no long-lived keys are stored. The provider and role live in `bootstrap/github-oidc` with their own state, so destroying the stack can't remove CI access. Applied manually once by an administrator. |
 
 ## Repository
 
 ```text
+.github/workflows/      Static checks and Terraform plan workflows
+bootstrap/github-oidc/  OIDC provider and CI plan role (separate state)
 docs/                   Architecture, dependency diagram, and selected evidence
 envs/dev/               Root module and deployment instructions
 modules/network/        VPC, subnets, routes, NAT, and S3 endpoint
 modules/alb/            Load balancer, access logs, and optional WAF
 modules/compute/        Launch template, Auto Scaling, and instance role
 modules/observability/  Flow logs, health check, alarms, and dashboard
+scripts/                Docs generation and GitHub variables/secrets setup
 validations/dev/env/    Recorded validation evidence
 ```
 
@@ -57,6 +61,40 @@ terraform destroy
 Confirm SNS subscriptions before testing.
 The S3 state bucket is managed separately and is not deleted by `terraform destroy`.
 
+## CI/CD
+
+The `main` ruleset requires the following checks, subject to the fork-PR
+limitation described below:
+
+| Workflow | What it does |
+|---|---|
+| Static Checks | `terraform fmt` and `validate` (stack and bootstrap), TFLint, Trivy misconfiguration scan (HIGH/CRITICAL; accepted findings are ignored inline with a reason), and a terraform-docs drift check |
+| Terraform Plan | Authenticates to AWS through GitHub OIDC, runs `terraform plan` against the dev state, and posts a summary comment on the pull request |
+
+Security controls:
+
+- **No stored AWS keys.** The plan job assumes an AWS role through GitHub OIDC.
+  The trust policy matches this repository's subject and pull-request context.
+- **Scoped permissions.** Custom policies grant the reads needed for the current
+  infrastructure. The role can read the application state and manage its lock
+  file; CI does not apply infrastructure changes. New resources may require
+  additional read permissions.
+- **Separate jobs.** The plan job has AWS OIDC access but no PR-write permission.
+  A separate job posts a counts-only summary without AWS credentials.
+- **Sensitive data.** Notification emails are masked in subsequent workflow logs,
+  and resource addresses are omitted from the summary. State and saved plans can
+  still contain sensitive data and must be protected.
+- **Fork pull requests skip the AWS plan.** A skipped required check may count as
+  successful, so fork contributions need a separate plan-review process.
+- **Supply chain.** All actions are pinned to commit SHAs and updated by Dependabot.
+- **Protected `main`.** A ruleset restricts deletion and force pushes and requires
+  a pull request, code-owner review, and the configured checks.
+
+`scripts/gen-docs.sh` regenerates module documentation with the same
+terraform-docs version and settings as CI. See
+[bootstrap/github-oidc/README.md](bootstrap/github-oidc/README.md) for the
+one-time AWS setup.
+
 ## Validation evidence
 
 A dev deployment successfully provisioned and destroyed 54 Terraform-managed
@@ -64,9 +102,16 @@ resources. Manual testing demonstrated multi-AZ load balancing, automatic
 instance replacement after application and instance failures, WAF request
 blocking, CloudWatch alarm and recovery notifications, and S3 log delivery.
 
+The CI plan role was also tested against running dev infrastructure: the plan
+completed successfully with no managed-resource changes, and CloudTrail recorded
+the OIDC role assumption.
+
 - [Dashboard](docs/dashboard-validation.png): requests and healthy-target dips from an earlier run.
 - [Alarm notification](docs/alarm-notification.png): healthy targets below minimum.
 - [Recovery notification](docs/alarm-recovery.png): alarm returned to OK.
+- [Empty-state CI run](docs/ci-empty-state/): plan proposed 54 creations.
+- [Live-state CI run](docs/ci-live-state/): plan reported no changes.
+- [IAM and CloudTrail validation](validations/ci-iam-cloudtrail-validation.log): role assumption and captured AWS responses.
 
 See [validation results](docs/validation-results.md) for the test overview and
 [validation artifacts](validations/dev/env/) for the full recorded logs.
@@ -77,8 +122,8 @@ EC2, ALB, regional NAT, and public IPv4 incur time-based charges. Data
 processing, logging, storage, monitoring, WAF, and Route 53 may also incur
 charges. Destroy after use and check for remaining resources.
 
-Future work: CI/CD with OIDC, Terraform tests, WAF logging, ALB HTTPS, and
-additional environments. The external check monitors the ALB's HTTP endpoint,
+Future work: an approval-gated apply workflow, Terraform tests, WAF logging,
+ALB HTTPS, and additional environments. The external check monitors the ALB's HTTP endpoint,
 not a custom domain or HTTPS journey.
 
 ## License
