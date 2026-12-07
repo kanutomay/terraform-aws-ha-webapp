@@ -8,6 +8,7 @@ variable "project" {
 variable "region" {
   description = "The AWS region for the ha-webapp"
   type        = string
+  nullable    = false
   default     = "us-east-1"
 }
 

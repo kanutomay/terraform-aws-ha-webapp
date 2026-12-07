@@ -1,5 +1,11 @@
 # Data sources for the GitHub OIDC bootstrap module
 
+## Get the current AWS caller identity
+data "aws_caller_identity" "current" {}
+
+## Get the current AWS region
+data "aws_region" "current" {}
+
 ## Create IAM trust policy document for GitHub Actions OIDC assume role
 data "aws_iam_policy_document" "github_oidc_assume_role" {
   statement {

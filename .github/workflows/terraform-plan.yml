@@ -23,6 +23,7 @@ jobs:
     if: github.event.pull_request.head.repo.full_name == github.repository
     env:
       AWS_REGION: ${{ vars.AWS_REGION }}
+      AWS_ACCOUNT_ID: ${{ secrets.AWS_ACCOUNT_ID }}
       TF_STATE_BUCKET: ${{ secrets.TF_STATE_BUCKET }}
       TF_STATE_KEY: ${{ vars.TF_STATE_KEY }}
       TF_VAR_EMAILS_LIST: ${{ secrets.TF_VAR_EMAILS_LIST }}
@@ -30,6 +31,7 @@ jobs:
       ROLE_SESSION_NAME: gha-plan-${{ github.run_id }}
       TF_ROOT_DIR: ./envs/dev
     runs-on: ubuntu-latest
+    timeout-minutes: 20 # Set the maximum time for the job to run before timing out
     outputs:
       tf_plan_summary: ${{ steps.summary_terraform_plan.outputs.summary }}
     steps:
@@ -46,7 +48,9 @@ jobs:
           aws-region: ${{ env.AWS_REGION }}
           role-to-assume: ${{ env.AWS_ROLE_TO_ASSUME }}
           role-session-name: ${{ env.ROLE_SESSION_NAME }}
+          allowed-account-ids: ${{ env.AWS_ACCOUNT_ID }}
           mask-aws-account-id: true
+          role-duration-seconds: 1800
 
       - name: Get AWS Identity
         id: get_aws_identity
@@ -86,7 +90,7 @@ jobs:
         id: terraform_init
         working-directory: ${{ env.TF_ROOT_DIR }}
         run: |
-          terraform init -input=false \
+          terraform init -input=false -lockfile=readonly \
           -backend-config="bucket=$TF_STATE_BUCKET" \
           -backend-config="key=$TF_STATE_KEY" \
           -backend-config="region=$AWS_REGION"
@@ -97,6 +101,7 @@ jobs:
         run: |
           terraform plan -input=false -no-color \
           -var-file=terraform.tfvars.example \
+          -lock-timeout=5m \
           -var="emails_list=$TF_VAR_EMAILS_LIST" \
           -out=.tfplan
 
@@ -157,6 +162,7 @@ jobs:
     if: >-
       github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
+    timeout-minutes: 20 # Set the maximum time for the job to run before timing out
     steps:
       - name: Terraform Plan Summary PR Comment
         id: terraform_plan_summary_comment

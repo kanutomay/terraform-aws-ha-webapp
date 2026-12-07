@@ -51,7 +51,7 @@ jobs:
         working-directory: ${{ env.TF_ROOT_DIR }}
         run: |
           # Initialize Terraform
-          terraform init -backend=false
+          terraform init -backend=false -lockfile=readonly
           # Validate Terraform configuration
           terraform validate
 
@@ -60,7 +60,7 @@ jobs:
         working-directory: ${{ env.TF_BOOTSTRAP_DIR }}
         run: |
           # Initialize Terraform
-          terraform init -backend=false
+          terraform init -backend=false -lockfile=readonly
           # Validate Terraform configuration
           terraform validate
 

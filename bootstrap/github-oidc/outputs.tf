@@ -14,9 +14,14 @@ output "application_terraform_state_key" {
   value       = var.application_terraform_state_key
 }
 
+output "aws_account_id" {
+  description = "The AWS account ID for the ha-webapp"
+  value       = data.aws_caller_identity.current.account_id
+}
+
 output "aws_region" {
   description = "The AWS region for the ha-webapp"
-  value       = var.region
+  value       = data.aws_region.current.region # replaced var.region with data source
 }
 
 output "github_repository" {

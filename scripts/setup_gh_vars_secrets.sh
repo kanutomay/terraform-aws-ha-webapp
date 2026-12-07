@@ -7,10 +7,71 @@ set -euo pipefail # Exit on error, unset variable, or pipe failure
 
 cd "$(dirname "$0")/.." # Change to the root directory of the project
 
-tf() { terraform -chdir=bootstrap/github-oidc output -raw "$1"; }
-gh secret   set AWS_ROLE_TO_ASSUME --body "$(tf github_oidc_role_arn)"
-gh secret   set TF_STATE_BUCKET    --body "$(tf terraform_state_bucket)"
-gh variable set TF_STATE_KEY       --body "$(tf terraform_state_key)"
-gh variable set AWS_REGION         --body "$(tf aws_region)"
-# Set additional secrets from the environment file
-gh secret set -f bootstrap/github-oidc/secrets.env
+# Define paths for the bootstrap directory and secrets file
+BOOTSTRAP_DIR="bootstrap/github-oidc"
+SECRETS_FILE="$BOOTSTRAP_DIR/secrets.env"
+
+# Check for required commands and GitHub authentication status
+if ! command -v terraform >/dev/null; then
+    echo "Terraform is not installed"
+    exit 1
+fi
+if ! command -v gh >/dev/null; then
+    echo "GitHub CLI is not installed"
+    exit 1
+fi
+gh auth status || { echo "GitHub CLI is not authenticated"; exit 1; }
+
+# Function to get Terraform outputs from the bootstrap directory
+tf() {
+    terraform -chdir="$BOOTSTRAP_DIR" output -raw "$1";
+}
+
+# Retrieve Terraform outputs for GitHub repository, AWS account, OIDC role, and state configuration
+# These outputs will be used to set GitHub secrets and variables
+REPO="$(tf github_repository)"
+ACCOUNT_ID="$(tf aws_account_id)"
+ROLE_ARN="$(tf github_oidc_role_arn)"
+STATE_BUCKET="$(tf application_terraform_state_bucket)"
+STATE_KEY="$(tf application_terraform_state_key)"
+REGION="$(tf aws_region)"
+
+# Ensure the secrets file exists and required Terraform outputs are available
+if [[ ! -r "$SECRETS_FILE" ]]; then
+  echo "Missing or unreadable secrets file." >&2
+  exit 1
+fi
+
+if [[ -z "$REPO" || -z "$ACCOUNT_ID" || -z "$ROLE_ARN" ||
+      -z "$STATE_BUCKET" || -z "$STATE_KEY" ||
+      -z "$REGION" ]]; then
+  echo "Missing required bootstrap outputs." >&2
+  exit 1
+fi
+
+# Extract the TF_VAR_EMAILS_LIST entry from the secrets file for later use
+entry=$(awk '
+  /^TF_VAR_EMAILS_LIST=/ { count++; entry = $0 }
+  END {
+    if (count != 1) {
+      print "Expected exactly one TF_VAR_EMAILS_LIST entry." > "/dev/stderr"
+      exit 1
+    }
+    print entry
+  }
+' "$SECRETS_FILE")
+
+# Verify that the GitHub repository exists and is accessible
+gh repo view "$REPO" >/dev/null
+
+# Set GitHub secrets and variables for the repository
+gh secret   set AWS_ACCOUNT_ID     --repo "$REPO"   --body "$ACCOUNT_ID"
+gh secret   set AWS_ROLE_TO_ASSUME --repo "$REPO"   --body "$ROLE_ARN"
+gh secret   set TF_STATE_BUCKET    --repo "$REPO"   --body "$STATE_BUCKET"
+gh variable set TF_STATE_KEY       --repo "$REPO"   --body "$STATE_KEY"
+gh variable set AWS_REGION         --repo "$REPO"   --body "$REGION"
+
+# Set the TF_VAR_EMAILS_LIST secret for the repository
+printf '%s\n' "$entry" | gh secret set --repo "$REPO" -f -
+
+echo "GitHub configuration completed for $REPO."

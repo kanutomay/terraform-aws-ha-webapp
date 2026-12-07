@@ -80,11 +80,12 @@ This updates the auto-generated Terraform documentation tables in all README fil
 Set the required variables in `terraform.tfvars`:
 
 ```hcl
-terraform_state_bucket       = "your-terraform-state-bucket"
-terraform_state_key          = "your/key/terraform.tfstate"
-github_repository            = "your-org/your-repo"
-github_repo_sub_claim_prefix = "repo:your-org@OWNER-ID/your-repo@REPO-ID"
-project                      = "your-project-name"
+application_terraform_state_bucket       = "your-terraform-state-bucket"
+application_terraform_state_key          = "your/key/terraform.tfstate"
+github_repository                        = "your-org/your-repo"
+github_repo_sub_claim_prefix             = "repo:your-org@OWNER-ID/your-repo@REPO-ID"
+project                                  = "your-project-name"
+region                                   = "your-aws-region"
 ```
 
 The subject prefix above is an example of the immutable format; use the value
@@ -203,6 +204,7 @@ No modules.
 |------|-------------|
 | <a name="output_application_terraform_state_bucket"></a> [application\_terraform\_state\_bucket](#output\_application\_terraform\_state\_bucket) | The name of the applicationTerraform state bucket |
 | <a name="output_application_terraform_state_key"></a> [application\_terraform\_state\_key](#output\_application\_terraform\_state\_key) | The key for the application Terraform state file in the S3 bucket |
+| <a name="output_aws_account_id"></a> [aws\_account\_id](#output\_aws\_account\_id) | The AWS account ID for the ha-webapp |
 | <a name="output_aws_region"></a> [aws\_region](#output\_aws\_region) | The AWS region for the ha-webapp |
 | <a name="output_github_oidc_role_arn"></a> [github\_oidc\_role\_arn](#output\_github\_oidc\_role\_arn) | The ARN of the GitHub Actions OIDC role |
 | <a name="output_github_repo_sub_claim_prefix"></a> [github\_repo\_sub\_claim\_prefix](#output\_github\_repo\_sub\_claim\_prefix) | The prefix for the GitHub repository sub claim in the OIDC token |
