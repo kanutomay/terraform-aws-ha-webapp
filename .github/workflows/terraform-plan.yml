@@ -2,11 +2,6 @@
 
 name: Terraform Plan
 
-permissions:
-  contents: read   # Required to read repository contents
-  id-token: write  # Required for OIDC authentication with AWS (JWT token)
-  pull-requests: write   # Required to manage pull request comments
-
 # Events that trigger the workflow
 on:
   pull_request:
@@ -20,6 +15,10 @@ concurrency:
 
 jobs:
   terraform-plan:
+    permissions:
+      contents: read   # Required to read repository contents
+      id-token: write  # Required for OIDC authentication with AWS (JWT token)
+
     # Only run this job if the pull request is from the same repository
     if: github.event.pull_request.head.repo.full_name == github.repository
     env:
@@ -31,12 +30,17 @@ jobs:
       ROLE_SESSION_NAME: gha-plan-${{ github.run_id }}
       TF_ROOT_DIR: ./envs/dev
     runs-on: ubuntu-latest
+    outputs:
+      tf_plan_summary: ${{ steps.summary_terraform_plan.outputs.summary }}
     steps:
       - name: Checkout code
         id: checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
 
       - name: Configure AWS Credentials
+        id: configure_aws_credentials
         uses: aws-actions/configure-aws-credentials@dc15517bef6b1d2dbba9c6871a971c61ecfbc08e  # v6.3.2
         with:
           aws-region: ${{ env.AWS_REGION }}
@@ -45,13 +49,31 @@ jobs:
           mask-aws-account-id: true
 
       - name: Get AWS Identity
+        id: get_aws_identity
         run: aws sts get-caller-identity
 
-      - name: Mask notification emails
+      - name: Validate and Mask notification emails
+        id: validate_and_mask_emails
         run: |
-          for e in $(echo "$TF_VAR_EMAILS_LIST" | jq -r '.[]'); do
-            echo "::add-mask::$e"
-          done
+          # Fail the step if any command in the pipeline fails
+          set -euo pipefail
+
+          # Validate that the emails list is a non-empty array of non-empty strings without newlines
+          jq -e '
+            type == "array" and
+            length > 0 and
+            all(.[]; type == "string" and length > 0 and
+              (contains("\n") or contains("\r") | not))
+          ' <<< "$TF_VAR_EMAILS_LIST" > /dev/null
+
+          # Assign the emails list to a variable for masking
+          emails=$(jq -r '.[]' <<< "$TF_VAR_EMAILS_LIST")
+
+          # Mask each email in the list to prevent it from being exposed in subsequent Action logs
+          while IFS= read -r email; do
+            email=${email//%/%25}
+            printf '::add-mask::%s\n' "$email"
+          done <<< "$emails"
 
       - name: Setup Terraform
         id: setup_terraform
@@ -78,17 +100,15 @@ jobs:
           -var="emails_list=$TF_VAR_EMAILS_LIST" \
           -out=.tfplan
 
-      - name: Terraform Plan Summary PR Comment
-        id: terraform_plan_summary_comment
-        env:
-          GH_TOKEN: ${{ github.token }} # GitHub token for commenting on the PR
-          PR_NUMBER: ${{ github.event.pull_request.number }}
-          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+      - name: Summary Terraform Plan
+        id: summary_terraform_plan
         working-directory: ${{ env.TF_ROOT_DIR }}
         run: |
-          # Fail the step if terraform show fails.
-          # Extract summary from the terraform plan JSON output
-          SUMMARY=$(terraform show -json .tfplan | jq -r '
+          # Fail the step if any command in the pipeline fails
+          set -o pipefail
+          # Extract summary from the terraform plan JSON output. Fail if the input is empty or invalid.
+
+          SUMMARY=$(terraform show -json .tfplan | jq -er '
             [.resource_changes[]? |
               select(.mode == "managed") |
               .change.actions
@@ -118,8 +138,43 @@ jobs:
             join("\n")
           ') || exit $?
 
-          # Set default values for SUMMARY if they are empty - ${variable:-default}
-          SUMMARY=${SUMMARY:-"No summary found."}
+          # Check if the summary is empty and fail if it is
+          if [[ -z "$SUMMARY" ]]; then
+            echo "Error: Terraform plan summary is missing." >&2
+            exit 1
+          fi
+
+          # Output the summary to the GitHub Actions output variable (name and value required)
+          printf 'summary<<EOF\n%s\nEOF\n' "$SUMMARY" >> "$GITHUB_OUTPUT"
+
+
+  pr-comment:
+    needs: terraform-plan
+    permissions:
+      pull-requests: write   # Required to manage pull request comments
+
+    # Only run this job for pull requests from the same repository
+    if: >-
+      github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    steps:
+      - name: Terraform Plan Summary PR Comment
+        id: terraform_plan_summary_comment
+        env:
+          GH_TOKEN: ${{ github.token }} # GitHub token for commenting on the PR
+          GH_REPO: ${{ github.repository }} # GitHub repository name
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          SUMMARY: ${{ needs.terraform-plan.outputs.tf_plan_summary }}
+        run: |
+          # Fail the step if any command in the pipeline fails
+          set -o pipefail
+
+          # Fail the step if SUMMARY is empty
+          if [[ -z "$SUMMARY" ]]; then
+            echo "Error: Terraform plan summary is missing." >&2
+            exit 1
+          fi
 
           # Print to markdown file the final Summary
           printf '%s\n' \

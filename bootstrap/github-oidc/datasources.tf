@@ -32,12 +32,12 @@ data "aws_iam_policy_document" "terraform_state_plan" {
       "s3:ListBucket"
     ]
     resources = [
-      "arn:aws:s3:::${var.terraform_state_bucket}"
+      "arn:aws:s3:::${var.application_terraform_state_bucket}"
     ]
     condition {
       test     = "StringLike"
       variable = "s3:prefix"
-      values   = ["${var.terraform_state_key}*"]
+      values   = ["${var.application_terraform_state_key}*"]
     }
   }
 
@@ -48,7 +48,7 @@ data "aws_iam_policy_document" "terraform_state_plan" {
       "s3:GetObject"
     ]
     resources = [
-      "arn:aws:s3:::${var.terraform_state_bucket}/${var.terraform_state_key}"
+      "arn:aws:s3:::${var.application_terraform_state_bucket}/${var.application_terraform_state_key}"
     ]
   }
 
@@ -61,7 +61,7 @@ data "aws_iam_policy_document" "terraform_state_plan" {
       "s3:DeleteObject"
     ]
     resources = [
-      "arn:aws:s3:::${var.terraform_state_bucket}/${var.terraform_state_key}.tflock"
+      "arn:aws:s3:::${var.application_terraform_state_bucket}/${var.application_terraform_state_key}.tflock"
     ]
   }
 

@@ -23,12 +23,12 @@ variable "github_repo_sub_claim_prefix" {
   default     = "repo:kanutomay@66135891/terraform-aws-ha-webapp@1472644580"
 }
 
-variable "terraform_state_bucket" {
+variable "application_terraform_state_bucket" {
   description = "The ha-webapp S3 bucket name for storing the Terraform state"
   type        = string
 }
 
-variable "terraform_state_key" {
+variable "application_terraform_state_key" {
   description = "The ha-webapp key for the Terraform state file in the S3 bucket"
   type        = string
 }
