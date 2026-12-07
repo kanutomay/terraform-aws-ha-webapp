@@ -1,0 +1,119 @@
+# Account ID and role name replaced with placeholders.
+$ aws iam list-attached-role-policies --role-name example-ci-plan-role
+{
+    "AttachedPolicies": [
+        {
+            "PolicyName": "github-actions-tfplan-compute-module",
+            "PolicyArn": "arn:aws:iam::123456789012:policy/github-actions-tfplan-compute-module"
+        },
+        {
+            "PolicyName": "github-actions-tfplan-observability-module",
+            "PolicyArn": "arn:aws:iam::123456789012:policy/github-actions-tfplan-observability-module"
+        },
+        {
+            "PolicyName": "github-actions-tfplan-network-module",
+            "PolicyArn": "arn:aws:iam::123456789012:policy/github-actions-tfplan-network-module"
+        },
+        {
+            "PolicyName": "github-actions-tfplan-alb-module",
+            "PolicyArn": "arn:aws:iam::123456789012:policy/github-actions-tfplan-alb-module"
+        }
+    ]
+}
+$
+$ REGION="us-east-1"
+RUN_ID="47891107024"
+SESSION="gha-plan-47891107024"
+START="$(date -u -d '60 minutes ago' +%FT%TZ)"
+$
+$ aws cloudtrail lookup-events \
+  --region "$REGION" \
+  --start-time "$START" \
+  --lookup-attributes \
+    AttributeKey=EventName,AttributeValue=AssumeRoleWithWebIdentity \
+  --output json |
+jq --arg session "$SESSION" '
+  .Events[].CloudTrailEvent | fromjson |
+  select(.requestParameters.roleSessionName == $session) |
+  {eventTime, eventName, errorCode, roleArn: .requestParameters.roleArn}
+'
+{
+  "eventTime": "2026-12-07T18:29:00Z",
+  "eventName": "AssumeRoleWithWebIdentity",
+  "errorCode": null,
+  "roleArn": "arn:aws:iam::123456789012:role/example-ci-plan-role"
+}
+$
+$ aws cloudtrail lookup-events \
+  --region "$REGION" \
+  --start-time "$START" \
+  --output json |
+jq --arg session "$SESSION" '
+  .Events[].CloudTrailEvent | fromjson |
+  select((.userIdentity.arn // "") | endswith("/" + $session)) |
+  select(.errorCode != null) |
+  {eventTime, eventSource, eventName, errorCode, errorMessage}
+'
+{
+  "eventTime": "2026-12-07T18:29:17Z",
+  "eventSource": "ec2.amazonaws.com",
+  "eventName": "GetInstanceUefiData",
+  "errorCode": "Client.InvalidInstanceID.Malformed",
+  "errorMessage": "The instance ID 'ami-0f89c34c58de6af79' is malformed"
+}
+{
+  "eventTime": "2026-12-07T18:29:17Z",
+  "eventSource": "s3.amazonaws.com",
+  "eventName": "GetBucketObjectLockConfiguration",
+  "errorCode": "ObjectLockConfigurationNotFoundError",
+  "errorMessage": "Object Lock configuration does not exist for this bucket"
+}
+{
+  "eventTime": "2026-12-07T18:29:17Z",
+  "eventSource": "s3.amazonaws.com",
+  "eventName": "GetBucketReplication",
+  "errorCode": "ReplicationConfigurationNotFoundError",
+  "errorMessage": "The replication configuration was not found"
+}
+{
+  "eventTime": "2026-12-07T18:29:17Z",
+  "eventSource": "s3.amazonaws.com",
+  "eventName": "GetBucketObjectLockConfiguration",
+  "errorCode": "ObjectLockConfigurationNotFoundError",
+  "errorMessage": "Object Lock configuration does not exist for this bucket"
+}
+{
+  "eventTime": "2026-12-07T18:29:17Z",
+  "eventSource": "s3.amazonaws.com",
+  "eventName": "GetBucketReplication",
+  "errorCode": "ReplicationConfigurationNotFoundError",
+  "errorMessage": "The replication configuration was not found"
+}
+{
+  "eventTime": "2026-12-07T18:29:16Z",
+  "eventSource": "s3.amazonaws.com",
+  "eventName": "GetBucketWebsite",
+  "errorCode": "NoSuchWebsiteConfiguration",
+  "errorMessage": "The specified bucket does not have a website configuration"
+}
+{
+  "eventTime": "2026-12-07T18:29:16Z",
+  "eventSource": "s3.amazonaws.com",
+  "eventName": "GetBucketCors",
+  "errorCode": "NoSuchCORSConfiguration",
+  "errorMessage": "The CORS configuration does not exist"
+}
+{
+  "eventTime": "2026-12-07T18:29:16Z",
+  "eventSource": "s3.amazonaws.com",
+  "eventName": "GetBucketCors",
+  "errorCode": "NoSuchCORSConfiguration",
+  "errorMessage": "The CORS configuration does not exist"
+}
+{
+  "eventTime": "2026-12-07T18:29:16Z",
+  "eventSource": "s3.amazonaws.com",
+  "eventName": "GetBucketWebsite",
+  "errorCode": "NoSuchWebsiteConfiguration",
+  "errorMessage": "The specified bucket does not have a website configuration"
+}

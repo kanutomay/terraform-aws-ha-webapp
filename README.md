@@ -109,6 +109,9 @@ the OIDC role assumption.
 - [Dashboard](docs/dashboard-validation.png): requests and healthy-target dips from an earlier run.
 - [Alarm notification](docs/alarm-notification.png): healthy targets below minimum.
 - [Recovery notification](docs/alarm-recovery.png): alarm returned to OK.
+- [Empty-state CI run](docs/ci-empty-state/): plan proposed 54 creations.
+- [Live-state CI run](docs/ci-live-state/): plan reported no changes.
+- [IAM and CloudTrail validation](validations/ci-iam-cloudtrail-validation.log): role assumption and captured AWS responses.
 
 See [validation results](docs/validation-results.md) for the test overview and
 [validation artifacts](validations/dev/env/) for the full recorded logs.
