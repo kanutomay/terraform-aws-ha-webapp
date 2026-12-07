@@ -296,7 +296,8 @@ data "aws_iam_policy_document" "tfplan_observability_module" {
       "s3:GetEncryptionConfiguration",
       "s3:GetBucketObjectLockConfiguration",
       "s3:GetBucketPublicAccessBlock",
-      "s3:GetBucketTagging"
+      "s3:GetBucketTagging",
+      "s3:ListTagsForResource"
     ]
     resources = [
       "arn:aws:s3:::*-flowlogs",

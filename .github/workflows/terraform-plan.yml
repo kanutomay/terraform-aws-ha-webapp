@@ -41,6 +41,13 @@ jobs:
         with:
           persist-credentials: false
 
+      - name: Validate AWS account ID
+        run: |
+          if [[ ! "$AWS_ACCOUNT_ID" =~ ^[0-9]{12}$ ]]; then
+            echo "::error::AWS_ACCOUNT_ID is missing or invalid"
+            exit 1
+          fi
+
       - name: Configure AWS Credentials
         id: configure_aws_credentials
         uses: aws-actions/configure-aws-credentials@dc15517bef6b1d2dbba9c6871a971c61ecfbc08e  # v6.3.2

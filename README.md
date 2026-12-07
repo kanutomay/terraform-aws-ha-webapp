@@ -63,7 +63,8 @@ The S3 state bucket is managed separately and is not deleted by `terraform destr
 
 ## CI/CD
 
-Every pull request to `main` must pass two checks before it can be merged:
+The `main` ruleset requires the following checks, subject to the fork-PR
+limitation described below:
 
 | Workflow | What it does |
 |---|---|
@@ -72,17 +73,22 @@ Every pull request to `main` must pass two checks before it can be merged:
 
 Security controls:
 
-- **No stored AWS keys.** The plan role trusts only pull-request tokens from this
-  repository, matched on GitHub's immutable owner and repository IDs, so a renamed
-  or recreated repository can't assume it.
-- **Least privilege.** The role has `ReadOnlyAccess`, read access to the dev state
-  object, and write access only to its lock file. CI never runs `apply`.
-- **Fork pull requests skip the plan**, because they receive no secrets or OIDC token.
+- **No stored AWS keys.** The plan job assumes an AWS role through GitHub OIDC.
+  The trust policy matches this repository's subject and pull-request context.
+- **Scoped permissions.** Custom policies grant the reads needed for the current
+  infrastructure. The role can read the application state and manage its lock
+  file; CI does not apply infrastructure changes. New resources may require
+  additional read permissions.
+- **Separate jobs.** The plan job has AWS OIDC access but no PR-write permission.
+  A separate job posts a counts-only summary without AWS credentials.
+- **Sensitive data.** Notification emails are masked in subsequent workflow logs,
+  and resource addresses are omitted from the summary. State and saved plans can
+  still contain sensitive data and must be protected.
+- **Fork pull requests skip the AWS plan.** A skipped required check may count as
+  successful, so fork contributions need a separate plan-review process.
 - **Supply chain.** All actions are pinned to commit SHAs and updated by Dependabot.
-- **No data leaks.** Notification email addresses are masked in logs and redacted
-  from the plan comment.
-- **Protected `main`.** A ruleset blocks force pushes and deletion, and requires a
-  pull request with both checks passing.
+- **Protected `main`.** A ruleset restricts deletion and force pushes and requires
+  a pull request, code-owner review, and the configured checks.
 
 `scripts/gen-docs.sh` regenerates module documentation with the same
 terraform-docs version and settings as CI. See
@@ -95,6 +101,10 @@ A dev deployment successfully provisioned and destroyed 54 Terraform-managed
 resources. Manual testing demonstrated multi-AZ load balancing, automatic
 instance replacement after application and instance failures, WAF request
 blocking, CloudWatch alarm and recovery notifications, and S3 log delivery.
+
+The CI plan role was also tested against running dev infrastructure: the plan
+completed successfully with no managed-resource changes, and CloudTrail recorded
+the OIDC role assumption.
 
 - [Dashboard](docs/dashboard-validation.png): requests and healthy-target dips from an earlier run.
 - [Alarm notification](docs/alarm-notification.png): healthy targets below minimum.
