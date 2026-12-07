@@ -227,11 +227,8 @@ data "aws_iam_policy_document" "tfplan_compute_module" {
       "iam:ListRolePolicies",
       "iam:GetRolePolicy",
       "iam:ListAttachedRolePolicies",
-      "iam:GetAttachedRolePolicy",
       "iam:ListRoleTags",
-      "iam:GetRoleTag",
-      "iam:ListInstanceProfileTags",
-      "iam:GetInstanceProfileTag"
+      "iam:ListInstanceProfileTags"
     ]
     resources = ["*"]
   }
@@ -273,7 +270,8 @@ data "aws_iam_policy_document" "tfplan_observability_module" {
       "logs:List*",
       "sns:ListSubscriptions",
       "sns:ListSubscriptionsByTopic",
-      "sns:GetTopicAttributes"
+      "sns:GetTopicAttributes",
+      "sns:GetSubscriptionAttributes"
     ]
     resources = ["*"]
   }
@@ -283,7 +281,9 @@ data "aws_iam_policy_document" "tfplan_observability_module" {
     actions = [
       "s3:ListBucket",
       "s3:GetObject",
-      "s3:GetBucketLocation"
+      "s3:GetBucketLocation",
+      "s3:GetBucketPolicy",
+      "s3:GetLifecycleConfiguration"
     ]
     resources = [
       "arn:aws:s3:::*-flowlogs",

@@ -38,7 +38,6 @@ cd bootstrap/github-oidc/
 # Initialize Terraform with your state backend configuration
 terraform init \
   -backend-config="bucket=<your-state-bucket>" \
-  -backend-config="key=<your-state-key>" \
   -backend-config="region=<your-aws-region>"
 
 # Validate formatting and configuration
