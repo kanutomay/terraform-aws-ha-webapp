@@ -1,0 +1,12 @@
+# This file defines individuals or teams that are responsible for code in the repository.
+#
+# Pattern:
+# file/directory    @user1  @user2  @userN
+#
+*                         @kanutomay
+/.github/CODEOWNERS       @kanutomay
+/.github/workflows/       @kanutomay
+/bootstrap/               @kanutomay
+/scripts/                 @kanutomay
+/envs/dev/                @kanutomay
+/modules/                 @kanutomay

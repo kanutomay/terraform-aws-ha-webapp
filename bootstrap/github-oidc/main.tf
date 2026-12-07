@@ -8,29 +8,6 @@ resource "aws_iam_openid_connect_provider" "github" {
   thumbprint_list = ["ab9d0263244dd0326eb67015705a667e79cfe998"]
 }
 
-## Create IAM trust policy document for GitHub Actions OIDC assume role
-data "aws_iam_policy_document" "github_oidc_assume_role" {
-  statement {
-    sid     = "GitHubActionsOIDC"
-    actions = ["sts:AssumeRoleWithWebIdentity"]
-    effect  = "Allow"
-    principals {
-      type        = "Federated"
-      identifiers = [aws_iam_openid_connect_provider.github.arn]
-    }
-    condition {
-      test     = "StringEquals"
-      variable = "token.actions.githubusercontent.com:aud"
-      values   = ["sts.amazonaws.com"]
-    }
-    condition {
-      test     = "StringEquals"
-      variable = "token.actions.githubusercontent.com:sub"
-      values   = ["${var.github_repo_sub_claim_prefix}:pull_request"]
-    }
-  }
-}
-
 ## Create role for GitHub Actions OIDC provider
 resource "aws_iam_role" "pr_plan" {
   description        = "Assumed by GitHub Actions PR workflows via OIDC for terraform plan"
@@ -38,58 +15,65 @@ resource "aws_iam_role" "pr_plan" {
   assume_role_policy = data.aws_iam_policy_document.github_oidc_assume_role.json
 }
 
-
-## Attach AWS managed ReadOnlyAccess policy to the GitHub Actions OIDC role
-resource "aws_iam_role_policy_attachment" "read_only" {
-  role       = aws_iam_role.pr_plan.name
-  policy_arn = "arn:aws:iam::aws:policy/ReadOnlyAccess"
+## create network module IAM policy for terraform plan
+resource "aws_iam_policy" "tfplan_network_module" {
+  name        = "github-actions-tfplan-network-module"
+  description = "IAM policy for GitHub Actions to perform terraform plan on the network module"
+  path        = "/"
+  policy      = data.aws_iam_policy_document.tfplan_network_module.json
 }
 
-## Create inline policy for minimal S3 Terraform state access for the plan stage:
-### List the Terraform state bucket, read the Terraform state file, and manage the Terraform lock file
-data "aws_iam_policy_document" "terraform_state_plan" {
-  statement {
-    sid    = "ListTerraformStateBucket"
-    effect = "Allow"
-    actions = [
-      "s3:ListBucket"
-    ]
-    resources = [
-      "arn:aws:s3:::${var.terraform_state_bucket}"
-    ]
-  }
-
-  statement {
-    sid    = "ReadOnlyTerraformState"
-    effect = "Allow"
-    actions = [
-      "s3:GetObject"
-    ]
-    resources = [
-      "arn:aws:s3:::${var.terraform_state_bucket}/${var.terraform_state_key}"
-    ]
-  }
-
-  statement {
-    sid    = "ReadWriteDeleteTerraformLockFile"
-    effect = "Allow"
-    actions = [
-      "s3:GetObject",
-      "s3:PutObject",
-      "s3:DeleteObject"
-    ]
-    resources = [
-      "arn:aws:s3:::${var.terraform_state_bucket}/${var.terraform_state_key}.tflock"
-    ]
-  }
-
+## create alb module IAM policy for terraform plan
+resource "aws_iam_policy" "tfplan_alb_module" {
+  name        = "github-actions-tfplan-alb-module"
+  description = "IAM policy for GitHub Actions to perform terraform plan on the alb module"
+  path        = "/"
+  policy      = data.aws_iam_policy_document.tfplan_alb_module.json
 }
 
-## Attach the inline policy to the GitHub Actions OIDC role
+## create compute module IAM policy for terraform plan
+resource "aws_iam_policy" "tfplan_compute_module" {
+  name        = "github-actions-tfplan-compute-module"
+  description = "IAM policy for GitHub Actions to perform terraform plan on the compute module"
+  path        = "/"
+  policy      = data.aws_iam_policy_document.tfplan_compute_module.json
+}
+
+## create observability module IAM policy for terraform plan
+resource "aws_iam_policy" "tfplan_observability_module" {
+  name        = "github-actions-tfplan-observability-module"
+  description = "IAM policy for GitHub Actions to perform terraform plan on the observability module"
+  path        = "/"
+  policy      = data.aws_iam_policy_document.tfplan_observability_module.json
+}
+
+## Attach the inline policy for minimal Application Terraform state S3 access to the GitHub Actions OIDC role
 resource "aws_iam_role_policy" "terraform_state_plan" {
   name   = "github-actions-terraform-state-plan-access"
   role   = aws_iam_role.pr_plan.id
   policy = data.aws_iam_policy_document.terraform_state_plan.json
 }
 
+## Attach custom managed network module policy to the GitHub Actions OIDC role
+resource "aws_iam_role_policy_attachment" "tfplan_network_module" {
+  role       = aws_iam_role.pr_plan.name
+  policy_arn = aws_iam_policy.tfplan_network_module.arn
+}
 
+## Attach custom managed alb module policy to the GitHub Actions OIDC role
+resource "aws_iam_role_policy_attachment" "tfplan_alb_module" {
+  role       = aws_iam_role.pr_plan.name
+  policy_arn = aws_iam_policy.tfplan_alb_module.arn
+}
+
+## Attach custom managed compute module policy to the GitHub Actions OIDC role
+resource "aws_iam_role_policy_attachment" "tfplan_compute_module" {
+  role       = aws_iam_role.pr_plan.name
+  policy_arn = aws_iam_policy.tfplan_compute_module.arn
+}
+
+## Attach custom managed observability module policy to the GitHub Actions OIDC role
+resource "aws_iam_role_policy_attachment" "tfplan_observability_module" {
+  role       = aws_iam_role.pr_plan.name
+  policy_arn = aws_iam_policy.tfplan_observability_module.arn
+}
