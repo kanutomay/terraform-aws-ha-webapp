@@ -35,7 +35,7 @@ module "observability" {
   source                      = "../../modules/observability"
   project                     = var.project
   environment                 = var.environment
-  emails_list                 = var.emails_list
+  notification_recipients     = var.notification_recipients
   vpc_id                      = module.network.vpc_id
   asg_name                    = module.compute.asg_name
   asg_min_size                = module.compute.asg_min_size

@@ -10,10 +10,12 @@ resource "aws_sns_topic" "this" {
 }
 
 resource "aws_sns_topic_subscription" "this" {
-  for_each  = toset(var.emails_list)
+  for_each = nonsensitive(
+    toset(keys(var.notification_recipients))
+  ) # Convert the keys of the notification_recipients map to a set for iteration
   topic_arn = aws_sns_topic.this.arn
   protocol  = "email"
-  endpoint  = each.value
+  endpoint  = var.notification_recipients[each.key] # Use the email address corresponding to the logical name key
 }
 
 # Route 53 health check metrics and their alarm are in us-east-1. Create only if region is not us-east-1.
@@ -25,11 +27,11 @@ resource "aws_sns_topic" "route53" {
 }
 
 resource "aws_sns_topic_subscription" "route53" {
-  for_each  = data.aws_region.current.region == "us-east-1" ? toset([]) : toset(var.emails_list)
+  for_each  = data.aws_region.current.region == "us-east-1" ? toset([]) : nonsensitive(toset(keys(var.notification_recipients)))
   region    = "us-east-1"
   topic_arn = aws_sns_topic.route53[0].arn
   protocol  = "email"
-  endpoint  = each.value
+  endpoint  = var.notification_recipients[each.key]
 }
 
 # VPC flow logs S3 bucket and related resources

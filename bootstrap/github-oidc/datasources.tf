@@ -143,6 +143,7 @@ data "aws_iam_policy_document" "tfplan_alb_module" {
       "ec2:DescribeInstances",
       "ec2:DescribeClassicLinkInstances",
       "ec2:DescribeSecurityGroups",
+      "ec2:DescribeSecurityGroupRules",
       "arc-zonal-shift:ListManagedResources",
       "arc-zonal-shift:ListZonalShifts",
       "wafv2:CheckCapacity",
@@ -169,8 +170,7 @@ data "aws_iam_policy_document" "tfplan_alb_module" {
       "s3:Describe*",
     ]
     resources = [
-      "arn:aws:s3:::*-alb-access-logs",
-      "arn:aws:s3:::*-alb-access-logs/*"
+      "arn:aws:s3:::${var.project}-*-alb-access-logs"
     ]
   }
   statement {
@@ -217,8 +217,13 @@ data "aws_iam_policy_document" "tfplan_compute_module" {
     sid    = "Statement1"
     effect = "Allow"
     actions = [
-      "ec2:Describe*",
-      "ec2:GetSecurityGroupsForVpc",
+      "ec2:DescribeImages",
+      "ec2:DescribeInstanceTypeOfferings",
+      "ec2:DescribeInstanceTypes",
+      "ec2:DescribeLaunchTemplates",
+      "ec2:DescribeLaunchTemplateVersions",
+      "ec2:DescribeSecurityGroups",
+      "ec2:DescribeSecurityGroupRules",
       "autoscaling:Describe*",
       "elasticloadbalancing:Describe*",
       "iam:ListInstanceProfiles",
@@ -263,6 +268,7 @@ data "aws_iam_policy_document" "tfplan_observability_module" {
     sid    = "Statement1"
     effect = "Allow"
     actions = [
+      "ec2:DescribeFlowLogs",
       "cloudwatch:Describe*",
       "cloudwatch:Get*",
       "cloudwatch:List*",
@@ -281,7 +287,6 @@ data "aws_iam_policy_document" "tfplan_observability_module" {
     effect = "Allow"
     actions = [
       "s3:ListBucket",
-      "s3:GetObject",
       "s3:GetBucketLocation",
       "s3:GetBucketPolicy",
       "s3:GetBucketAcl",
@@ -300,8 +305,7 @@ data "aws_iam_policy_document" "tfplan_observability_module" {
       "s3:ListTagsForResource"
     ]
     resources = [
-      "arn:aws:s3:::*-flowlogs",
-      "arn:aws:s3:::*-flowlogs/*",
+      "arn:aws:s3:::${var.project}-*-flowlogs"
     ]
   }
   statement {

@@ -34,18 +34,10 @@ information.
 
 ## Configuration
 
-Set the required variables in `terraform.tfvars`:
+Copy [`terraform.tfvars.example`](terraform.tfvars.example) to `terraform.tfvars`
+and replace the placeholders with your values.
 
-```hcl
-application_terraform_state_bucket       = "your-terraform-state-bucket"
-application_terraform_state_key          = "your/key/terraform.tfstate"
-github_repository                        = "your-org/your-repo"
-github_repo_sub_claim_prefix             = "repo:your-org@OWNER-ID/your-repo@REPO-ID"
-project                                  = "your-project-name"
-region                                   = "your-aws-region"
-```
-
-The subject prefix above is an example of the immutable format; use the value
+The subject prefix in the example file is an example of the immutable format; use the value
 for your repository as described below. `github_repository` alone does not set
 the role's subject condition.
 
@@ -76,16 +68,19 @@ terraform apply
 
 After successfully applying this bootstrap configuration, copy
 [`secrets.env.example`](secrets.env.example) to `secrets.env` and replace the
-placeholder email with an address you control. The local `secrets.env` file is
-ignored by Git and must not be committed. Then configure GitHub secrets and
-variables for your repository:
+placeholder emails with addresses you control. The recipient map must be a
+single-line JSON object of logical names to email addresses, optionally wrapped
+in single quotes. The script reads the file without executing it. The local
+`secrets.env` file is ignored by Git and must not be committed. Ensure `jq`
+and an authenticated GitHub CLI are available, then configure the repository:
 
 ```sh
 # From the repository root
 ./scripts/setup_gh_vars_secrets.sh
 ```
 
-This script sets up all required GitHub Actions secrets and variables needed for your CI/CD workflows to function properly.
+The script sets up the GitHub Actions secrets and variables. Rerun it after
+changing the recipient map or if a previous run stored the wrong secret value.
 
 ## Documentation
 
@@ -186,8 +181,8 @@ No modules.
 |------|-------------|------|---------|:--------:|
 | <a name="input_application_terraform_state_bucket"></a> [application\_terraform\_state\_bucket](#input\_application\_terraform\_state\_bucket) | The ha-webapp S3 bucket name for storing the Terraform state | `string` | n/a | yes |
 | <a name="input_application_terraform_state_key"></a> [application\_terraform\_state\_key](#input\_application\_terraform\_state\_key) | The ha-webapp key for the Terraform state file in the S3 bucket | `string` | n/a | yes |
-| <a name="input_github_repo_sub_claim_prefix"></a> [github\_repo\_sub\_claim\_prefix](#input\_github\_repo\_sub\_claim\_prefix) | The prefix for the GitHub repository sub claim in the OIDC token | `string` | `"repo:kanutomay@66135891/terraform-aws-ha-webapp@1472644580"` | no |
-| <a name="input_github_repository"></a> [github\_repository](#input\_github\_repository) | The ha-webapp GitHub repository in the format owner/repo | `string` | `"kanutomay/terraform-aws-ha-webapp"` | no |
+| <a name="input_github_repo_sub_claim_prefix"></a> [github\_repo\_sub\_claim\_prefix](#input\_github\_repo\_sub\_claim\_prefix) | The prefix for the GitHub repository sub claim in the OIDC token | `string` | n/a | yes |
+| <a name="input_github_repository"></a> [github\_repository](#input\_github\_repository) | The ha-webapp GitHub repository in the format owner/repo | `string` | n/a | yes |
 | <a name="input_project"></a> [project](#input\_project) | The project name for the ha-webapp | `string` | `"ha-webapp"` | no |
 | <a name="input_region"></a> [region](#input\_region) | The AWS region for the ha-webapp | `string` | `"us-east-1"` | no |
 
@@ -195,7 +190,7 @@ No modules.
 
 | Name | Description |
 |------|-------------|
-| <a name="output_application_terraform_state_bucket"></a> [application\_terraform\_state\_bucket](#output\_application\_terraform\_state\_bucket) | The name of the applicationTerraform state bucket |
+| <a name="output_application_terraform_state_bucket"></a> [application\_terraform\_state\_bucket](#output\_application\_terraform\_state\_bucket) | The name of the application Terraform state bucket |
 | <a name="output_application_terraform_state_key"></a> [application\_terraform\_state\_key](#output\_application\_terraform\_state\_key) | The key for the application Terraform state file in the S3 bucket |
 | <a name="output_aws_account_id"></a> [aws\_account\_id](#output\_aws\_account\_id) | The AWS account ID for the ha-webapp |
 | <a name="output_aws_region"></a> [aws\_region](#output\_aws\_region) | The AWS region for the ha-webapp |

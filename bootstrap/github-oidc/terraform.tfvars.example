@@ -1,0 +1,7 @@
+# Copy to terraform.tfvars and replace the placeholders.
+project                            = "your-project-name"
+region                             = "your-aws-region"
+application_terraform_state_bucket = "your-application-terraform-state-bucket"
+application_terraform_state_key    = "your/application/key/terraform.tfstate"
+github_repository                  = "your-org/your-repo"
+github_repo_sub_claim_prefix       = "repo:your-org@OWNER-ID/your-repo@REPO-ID"

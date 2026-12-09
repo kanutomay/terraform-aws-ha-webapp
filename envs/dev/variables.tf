@@ -45,7 +45,8 @@ variable "asg_max_size" {
   type        = number
 }
 
-variable "emails_list" {
-  description = "The list of email addresses for notifications"
-  type        = list(string)
+variable "notification_recipients" {
+  description = "SNS subscription recipients indexed by logical name"
+  type        = map(string)
+  sensitive   = true
 }

@@ -5,7 +5,7 @@ output "github_oidc_role_arn" {
 }
 
 output "application_terraform_state_bucket" {
-  description = "The name of the applicationTerraform state bucket"
+  description = "The name of the application Terraform state bucket"
   value       = var.application_terraform_state_bucket
 }
 
@@ -21,7 +21,7 @@ output "aws_account_id" {
 
 output "aws_region" {
   description = "The AWS region for the ha-webapp"
-  value       = data.aws_region.current.region # replaced var.region with data source
+  value       = data.aws_region.current.region
 }
 
 output "github_repository" {

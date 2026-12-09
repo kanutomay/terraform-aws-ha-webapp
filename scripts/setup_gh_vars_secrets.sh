@@ -20,6 +20,10 @@ if ! command -v gh >/dev/null; then
     echo "GitHub CLI is not installed"
     exit 1
 fi
+if ! command -v jq >/dev/null; then
+    echo "jq is not installed" >&2
+    exit 1
+fi
 gh auth status || { echo "GitHub CLI is not authenticated"; exit 1; }
 
 # Function to get Terraform outputs from the bootstrap directory
@@ -49,17 +53,34 @@ if [[ -z "$REPO" || -z "$ACCOUNT_ID" || -z "$ROLE_ARN" ||
   exit 1
 fi
 
-# Extract the TF_VAR_EMAILS_LIST entry from the secrets file for later use
-entry=$(awk '
-  /^TF_VAR_EMAILS_LIST=/ { count++; entry = $0 }
+# Extract the recipient map without the variable name.
+recipients=$(awk '
+  /^TF_VAR_NOTIFICATION_RECIPIENTS=/ {
+    count++
+    entry = substr($0, length("TF_VAR_NOTIFICATION_RECIPIENTS=") + 1)
+  }
   END {
     if (count != 1) {
-      print "Expected exactly one TF_VAR_EMAILS_LIST entry." > "/dev/stderr"
+      print "ERROR: Expected exactly one TF_VAR_NOTIFICATION_RECIPIENTS entry." > "/dev/stderr"
       exit 1
     }
     print entry
   }
 ' "$SECRETS_FILE")
+
+if [[ "$recipients" == \'*\' ]]; then
+  recipients="${recipients:1:-1}"
+fi
+
+if ! jq -e -s '
+  length == 1 and
+  (.[0] | type == "object" and length > 0 and
+    all(.[]; type == "string" and length > 0 and
+      (contains("\n") or contains("\r") | not)))
+' <<< "$recipients" > /dev/null 2>&1; then
+  echo "ERROR: TF_VAR_NOTIFICATION_RECIPIENTS must be a non-empty JSON object of non-empty strings without newlines." >&2
+  exit 1
+fi
 
 # Verify that the GitHub repository exists and is accessible
 gh repo view "$REPO" >/dev/null
@@ -71,7 +92,7 @@ gh secret   set TF_STATE_BUCKET    --repo "$REPO"   --body "$STATE_BUCKET"
 gh variable set TF_STATE_KEY       --repo "$REPO"   --body "$STATE_KEY"
 gh variable set AWS_REGION         --repo "$REPO"   --body "$REGION"
 
-# Set the TF_VAR_EMAILS_LIST secret for the repository
-printf '%s\n' "$entry" | gh secret set --repo "$REPO" -f -
+# Set the TF_VAR_NOTIFICATION_RECIPIENTS secret for the repository
+printf '%s' "$recipients" | gh secret set TF_VAR_NOTIFICATION_RECIPIENTS --repo "$REPO"
 
-echo "GitHub configuration completed for $REPO."
+echo "SUCCESS: GitHub configuration completed for $REPO."

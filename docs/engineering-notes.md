@@ -42,9 +42,8 @@ See [validation results](validation-results.md) for what was actually observed.
 - `coalesce` allows an explicit WAF override while defaulting to enabled outside
   dev. Unlike `try`, it selects a fallback when the first value is `null`.
 - Terraform variable files take precedence over `TF_VAR_` environment variables.
-  Remove the example email value from the local variable file if using
-  `TF_VAR_emails_list`; email addresses remain in state and may appear in plan
-  output.
+  Leave `notification_recipients` out of `dev.tfvars` when supplying
+  `TF_VAR_notification_recipients` instead.
 - ALB-generated and target-generated 5xx metrics identify different failure
   sources. A healthy-target alarm complements the unhealthy-target alarm, and
   the dashboard shows ASG desired and in-service capacity.
@@ -55,6 +54,22 @@ See [validation results](validation-results.md) for what was actually observed.
 - The S3 backend is managed separately from application resources. Its
   versioning and access controls must be configured separately. Log buckets
   use `force_destroy` in dev; nonempty buckets outside dev can block destroy.
+
+## Sensitive notification recipients
+
+The original list used email addresses as SNS subscription `for_each` keys.
+Terraform permits sensitive lists, but sensitive values cannot be used as
+`for_each` identifiers because those identifiers appear in resource addresses.
+The current sensitive `notification_recipients` map separates stable, public
+logical keys from email values. The module uses `nonsensitive` only on the keys
+for `for_each`; it passes the corresponding sensitive values as SNS endpoints.
+Keys must not contain email addresses or other sensitive information. Changing
+a key changes the resource address and can replace a subscription.
+
+The plan workflow also masks each email in subsequent GitHub Actions logs as
+defense in depth. Neither Terraform's sensitive marking nor log masking encrypts
+or removes addresses from state, saved plans, AWS, or past logs. Protect those
+artifacts and confirm any new SNS subscriptions.
 
 ## CI and IAM
 
