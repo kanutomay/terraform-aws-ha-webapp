@@ -25,6 +25,8 @@ data "aws_iam_policy_document" "github_oidc_assume_role" {
       test     = "StringEquals"
       variable = "token.actions.githubusercontent.com:sub"
       values   = ["${var.github_repo_sub_claim_prefix}:pull_request"]
+      # Use this line for environment-specific GitHub OIDC sub claim
+      # values   = ["repo:${var.github_repo}:environment:${var.github_environment}"]
     }
   }
 }
@@ -265,16 +267,37 @@ data "aws_iam_policy_document" "tfplan_compute_module" {
 # ///
 data "aws_iam_policy_document" "tfplan_observability_module" {
   statement {
+    sid    = "ReadProjectCloudWatchAlarms"
+    effect = "Allow"
+
+    actions = [
+      "cloudwatch:DescribeAlarms",
+      "cloudwatch:ListTagsForResource"
+    ]
+
+    resources = [
+      "arn:aws:cloudwatch:*:${data.aws_caller_identity.current.account_id}:alarm:${var.project}-*-alarm"
+    ]
+  }
+
+  statement {
+    sid    = "ReadProjectCloudWatchDashboard"
+    effect = "Allow"
+
+    actions = [
+      "cloudwatch:GetDashboard",
+      "cloudwatch:ListTagsForResource"
+    ]
+
+    resources = [
+      "arn:aws:cloudwatch::${data.aws_caller_identity.current.account_id}:dashboard/${var.project}-*-observability-dashboard"
+    ]
+  }
+  statement {
     sid    = "Statement1"
     effect = "Allow"
     actions = [
       "ec2:DescribeFlowLogs",
-      "cloudwatch:Describe*",
-      "cloudwatch:Get*",
-      "cloudwatch:List*",
-      "logs:Describe*",
-      "logs:Get*",
-      "logs:List*",
       "sns:ListSubscriptions",
       "sns:ListSubscriptionsByTopic",
       "sns:GetTopicAttributes",

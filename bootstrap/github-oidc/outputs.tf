@@ -33,3 +33,8 @@ output "github_repo_sub_claim_prefix" {
   description = "The prefix for the GitHub repository sub claim in the OIDC token"
   value       = var.github_repo_sub_claim_prefix
 }
+
+output "github_environment" {
+  description = "The GitHub environment for the ha-webapp"
+  value       = var.github_environment
+}

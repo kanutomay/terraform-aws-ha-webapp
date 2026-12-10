@@ -24,6 +24,12 @@ variable "github_repo_sub_claim_prefix" {
   nullable    = false
 }
 
+variable "github_environment" {
+  description = "The GitHub environment for the ha-webapp"
+  type        = string
+  nullable    = false
+}
+
 variable "application_terraform_state_bucket" {
   description = "The ha-webapp S3 bucket name for storing the Terraform state"
   type        = string
