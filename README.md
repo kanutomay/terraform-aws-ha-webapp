@@ -86,25 +86,28 @@ limitation described below:
 | Workflow | What it does |
 |---|---|
 | Static Checks | `terraform fmt` and `validate` (stack and bootstrap), TFLint, Trivy misconfiguration scan (HIGH/CRITICAL; accepted findings are ignored inline with a reason), and a terraform-docs drift check |
-| Terraform Plan | Authenticates to AWS through GitHub OIDC, runs `terraform plan` against the dev state, and posts a summary comment on the pull request |
+| Terraform Plan | After environment approval, authenticates to AWS through GitHub OIDC, runs `terraform plan` against the dev state, and posts a summary or failure notice on the pull request |
 
 **Workflow diagrams:**
 
 - Static checks: [Mermaid flow](docs/static-checks-flow.md) ·
   [PNG diagram](docs/static-checks-diagram.png)
 - Terraform plan: [Mermaid flow](docs/terraform-plan-flow.md) ·
-  [PNG diagram](docs/terraform-plan-diagram.png)
+  [PNG diagram](docs/terraform-plan-diagram.png) (earlier version, before the
+  environment approval gate)
 
 Security controls:
 
 - **No stored AWS keys.** The plan job assumes an AWS role through GitHub OIDC.
-  The trust policy matches this repository's subject and pull-request context.
+  The trust policy matches this repository's immutable identity and the plan
+  environment. Environment protection requires approval before the job runs.
 - **Scoped permissions.** Custom policies grant the reads needed for the current
   infrastructure. The role can read the application state and manage its lock
   file; CI does not apply infrastructure changes. New resources may require
   additional read permissions.
 - **Separate jobs.** The plan job has AWS OIDC access but no PR-write permission.
-  A separate job posts a counts-only summary without AWS credentials.
+  A separate job posts a counts-only summary or a failure notice without AWS
+  credentials.
 - **Sensitive data.** Notification emails are masked in subsequent workflow logs,
   and resource addresses are omitted from the summary. State and saved plans can
   contain sensitive data and must be protected.

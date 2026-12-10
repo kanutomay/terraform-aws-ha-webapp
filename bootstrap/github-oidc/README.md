@@ -6,7 +6,7 @@ This configuration establishes **secure OpenID Connect (OIDC) authentication** b
 
 - A GitHub Actions IAM OIDC provider.
 - A PR-plan role with a trust policy scoped to the configured repository
-  subject, audience, and pull-request context.
+  subject, audience, and GitHub environment.
 - Four custom read policies for the network, ALB, compute, and observability
   modules.
 - An inline policy to read the application state and manage its S3 lock file.
@@ -39,7 +39,29 @@ and replace the placeholders with your values.
 
 The subject prefix in the example file is an example of the immutable format; use the value
 for your repository as described below. `github_repository` alone does not set
-the role's subject condition.
+the role's subject condition. Set `github_environment` to `terraform-plan-dev`
+to match the plan workflow, or update the workflow if using a different name.
+
+## GitHub Environment Protection
+
+Create the `terraform-plan-dev` repository environment before running the setup
+script, and configure these protection settings:
+
+- Configure a required reviewer and disable administrator bypass.
+- Select deployment branches and tags and allow the branch pattern
+  `refs/pull/*/merge`.
+- Store the plan job's secrets and variables at the environment level.
+
+The plan job waits for manual environment approval before it starts and can
+authenticate to AWS. Review the PR and workflow changes before approving: the
+job runs code from the PR with access to the plan role and environment secrets.
+Environment approval is separate from PR review and branch rules.
+If self-review is allowed, the person who triggered the run can approve it;
+disable self-review and configure another reviewer for independent approval.
+Environment protection feature availability depends on the repository and
+GitHub plan. See [GitHub's environment documentation](https://docs.github.com/en/actions/reference/workflows-and-actions/deployments-and-environments).
+
+![Terraform plan waiting for environment approval](../../docs/terraform-plan-environment-approval.png)
 
 ## Deployment
 
@@ -82,8 +104,12 @@ and an authenticated GitHub CLI are available, then configure the repository:
 ./scripts/setup_gh_vars_secrets.sh
 ```
 
-The script sets up the GitHub Actions secrets and variables. Rerun it after
-changing the recipient map or if a previous run stored the wrong secret value.
+The script sets environment secrets `AWS_ACCOUNT_ID`, `AWS_ROLE_TO_ASSUME`,
+`TF_STATE_BUCKET`, and `TF_VAR_NOTIFICATION_RECIPIENTS`, plus environment
+variables `AWS_REGION` and `TF_STATE_KEY`. Rerun it after changing the
+recipient map or other bootstrap outputs. After verifying the environment
+configuration, remove any old repository-level copies if no other workflows
+need them; the script does not delete them.
 
 ## Documentation
 
@@ -100,24 +126,25 @@ This updates the auto-generated Terraform documentation tables in all README fil
 ## GitHub OIDC Subject and Immutable IDs
 
 The IAM role's trust policy requires an exact match for both the audience
-`sts.amazonaws.com` and the OIDC subject (`sub`). For a `pull_request` job
-without a GitHub environment, this configuration constructs the subject as
-`github_repo_sub_claim_prefix` followed by `:pull_request`.
+`sts.amazonaws.com` and the OIDC subject (`sub`). The plan job references a
+GitHub environment, so this configuration constructs the subject from
+`github_repo_sub_claim_prefix`, followed by `:environment:` and
+`github_environment`.
 
 GitHub's immutable subject format includes the numeric owner and repository
 IDs in the prefix:
 
 ```text
-repo:OWNER@OWNER-ID/REPO@REPO-ID:pull_request
+repo:OWNER@OWNER-ID/REPO@REPO-ID:environment:ENVIRONMENT
 ```
 
 The IDs prevent a different repository from matching the same subject if a
 name is reused. GitHub uses this format for repositories created after July 15,
 2026, and for older repositories that opted in; renames or transfers after that
 date also move repositories to the immutable format. Older repositories may
-still use the legacy `repo:OWNER/REPO:pull_request` format. Because the subject
-also contains names, a rename or transfer can require a trust policy update
-even when IDs are included. See
+still use the legacy `repo:OWNER/REPO:environment:ENVIRONMENT` format. Because
+the subject also contains names, a rename or transfer can require a trust
+policy update even when IDs are included. See
 [GitHub's immutable subject documentation](https://docs.github.com/en/actions/reference/security/oidc#immutable-subject-claims).
 
 To check your repository's OIDC settings, authenticate with `gh` and run:
@@ -127,18 +154,18 @@ gh api repos/OWNER/REPO/actions/oidc/customization/sub
 ```
 
 For the default subject template, use the returned `sub_claim_prefix` as
-`github_repo_sub_claim_prefix`, without adding `:pull_request`; Terraform adds
-that suffix. `use_default: true` does not mean that immutable IDs are disabled:
-check `use_immutable_subject` and the returned prefix. If the prefix is not
-returned, check your repository's settings and the actual subject used by the
-workflow rather than guessing. A customized subject template or a job using a
-GitHub environment can change the full subject format; this configuration's
-fixed `:pull_request` suffix would then need to be updated to match.
+`github_repo_sub_claim_prefix`, without adding the environment suffix; Terraform
+adds it using `github_environment`. `use_default: true` does not mean that
+immutable IDs are disabled: check `use_immutable_subject` and the returned
+prefix. If the prefix is not returned, check your repository's settings and the
+actual subject used by the workflow rather than guessing. A customized subject
+template can change the full subject format; update the trust policy if needed.
 
 If AWS rejects `AssumeRoleWithWebIdentity` with `AccessDenied`, check the
-workflow logs and the corresponding CloudTrail event in the AWS region used by
-the workflow. In the reported case, CloudTrail's `userIdentity.principalId`
-contained the actual subject with IDs, while the trust policy lacked them.
+workflow logs and, if available, the corresponding CloudTrail event in the AWS
+region used by the workflow. Some unauthenticated STS requests are not logged.
+In an earlier case, CloudTrail's `userIdentity.principalId` contained the actual
+subject with IDs, while the trust policy lacked them.
 Compare the subject, audience and role trust policy; a mismatch is one
 possible cause, not the only cause of an access denial. Update the Terraform
 variable, review and apply the bootstrap configuration with administrator
@@ -147,8 +174,13 @@ credentials, then rerun the workflow. Do not print or share the raw OIDC token.
 ## Usage in GitHub Actions
 
 See [terraform-plan.yml](../../.github/workflows/terraform-plan.yml). The plan job
-assumes the role and produces a counts-only summary; a separate job posts the
-PR comment. Fork PRs do not run the AWS-backed plan.
+assumes the role after approval and produces a counts-only summary; a separate
+job posts the summary or a failure notice linking to the workflow run. Fork PRs
+do not run the AWS-backed plan.
+
+![Failure notice on a pull request](../../docs/terraform-plan-failure-comment.png)
+
+![Successful pull request checks](../../docs/terraform-plan-pr-checks.png)
 
 <!-- BEGIN_TF_DOCS -->
 ## Requirements

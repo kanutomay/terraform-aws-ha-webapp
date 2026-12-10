@@ -87,9 +87,11 @@ fi
 gh repo view "$REPO" >/dev/null
 
 #Verify that the GitHub environment exists
-gh api repos/"$REPO"/environments --jq '.environments[] | select(.name == "'"$GITHUB_ENVIRONMENT"'")' >/dev/null
-if [[ $? -ne 0 ]]; then
-  echo "ERROR: GitHub environment '$GITHUB_ENVIRONMENT' does not exist in repository '$REPO'." >&2
+if ! gh api \
+  "repos/${REPO}/environments/${GITHUB_ENVIRONMENT}" \
+  >/dev/null; then
+
+  echo "ERROR: GitHub environment '$GITHUB_ENVIRONMENT' does not exist or is not accessible in repository '$REPO'." >&2
   exit 1
 fi
 
