@@ -17,7 +17,7 @@ resource "aws_iam_role" "pr_plan" {
 
 ## create network module IAM policy for terraform plan
 resource "aws_iam_policy" "tfplan_network_module" {
-  name        = "github-actions-tfplan-network-module"
+  name        = "${var.project}-github-actions-tfplan-network-module"
   description = "IAM policy for GitHub Actions to perform terraform plan on the network module"
   path        = "/"
   policy      = data.aws_iam_policy_document.tfplan_network_module.json
@@ -25,7 +25,7 @@ resource "aws_iam_policy" "tfplan_network_module" {
 
 ## create alb module IAM policy for terraform plan
 resource "aws_iam_policy" "tfplan_alb_module" {
-  name        = "github-actions-tfplan-alb-module"
+  name        = "${var.project}-github-actions-tfplan-alb-module"
   description = "IAM policy for GitHub Actions to perform terraform plan on the alb module"
   path        = "/"
   policy      = data.aws_iam_policy_document.tfplan_alb_module.json
@@ -33,7 +33,7 @@ resource "aws_iam_policy" "tfplan_alb_module" {
 
 ## create compute module IAM policy for terraform plan
 resource "aws_iam_policy" "tfplan_compute_module" {
-  name        = "github-actions-tfplan-compute-module"
+  name        = "${var.project}-github-actions-tfplan-compute-module"
   description = "IAM policy for GitHub Actions to perform terraform plan on the compute module"
   path        = "/"
   policy      = data.aws_iam_policy_document.tfplan_compute_module.json
@@ -41,7 +41,7 @@ resource "aws_iam_policy" "tfplan_compute_module" {
 
 ## create observability module IAM policy for terraform plan
 resource "aws_iam_policy" "tfplan_observability_module" {
-  name        = "github-actions-tfplan-observability-module"
+  name        = "${var.project}-github-actions-tfplan-observability-module"
   description = "IAM policy for GitHub Actions to perform terraform plan on the observability module"
   path        = "/"
   policy      = data.aws_iam_policy_document.tfplan_observability_module.json
@@ -49,7 +49,7 @@ resource "aws_iam_policy" "tfplan_observability_module" {
 
 ## Attach the inline policy for minimal Application Terraform state S3 access to the GitHub Actions OIDC role
 resource "aws_iam_role_policy" "terraform_state_plan" {
-  name   = "github-actions-terraform-state-plan-access"
+  name   = "${var.project}-github-actions-terraform-state-plan-access"
   role   = aws_iam_role.pr_plan.id
   policy = data.aws_iam_policy_document.terraform_state_plan.json
 }

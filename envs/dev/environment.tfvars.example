@@ -1,0 +1,17 @@
+# Template for a new environment: copy to <env>.tfvars (e.g. staging.tfvars) and replace the placeholders.
+project        = "your-project-name"
+environment    = "your-environment"
+vpc_cidr_block = "your-vpc-cidr-block"
+region         = "your-region"
+azs            = ["you-az1", "your-az2", "your-azN"]
+instance_type  = "your-instance-type"
+asg_min_size   = 2    # Set the required minimum size
+asg_max_size   = 4    # Set the required maximum size
+enable_waf     = false # Set to true or false
+# Replace these placeholders with real addresses if setting recipients here.
+# notification_recipients = {
+#   operations = "operations@example.com"
+#   support    = "support@example.com"
+# }
+
+# It's best practice to set notification_recipients separately via TF_VAR_notification_recipients.

@@ -58,8 +58,8 @@ bucket in other environments can prevent destruction.
 | <a name="input_alb_target_group_arn_suffix"></a> [alb\_target\_group\_arn\_suffix](#input\_alb\_target\_group\_arn\_suffix) | The ARN suffix of the ALB target group | `string` | n/a | yes |
 | <a name="input_asg_min_size"></a> [asg\_min\_size](#input\_asg\_min\_size) | Minimum number of healthy ALB targets | `number` | n/a | yes |
 | <a name="input_asg_name"></a> [asg\_name](#input\_asg\_name) | The name of the Auto Scaling Group | `string` | n/a | yes |
-| <a name="input_emails_list"></a> [emails\_list](#input\_emails\_list) | List of email addresses for SNS topic subscriptions | `list(string)` | n/a | yes |
 | <a name="input_environment"></a> [environment](#input\_environment) | The environment name (e.g., dev, staging, prod) | `string` | n/a | yes |
+| <a name="input_notification_recipients"></a> [notification\_recipients](#input\_notification\_recipients) | SNS subscription recipients indexed by logical name | `map(string)` | n/a | yes |
 | <a name="input_project"></a> [project](#input\_project) | The project name | `string` | n/a | yes |
 | <a name="input_vpc_id"></a> [vpc\_id](#input\_vpc\_id) | The ID of the VPC for which to create flow logs | `string` | n/a | yes |
 

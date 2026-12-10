@@ -2,6 +2,9 @@
 
 name: Terraform Plan
 
+# Set workflow restricted default permissions
+permissions: {}
+
 # Events that trigger the workflow
 on:
   pull_request:
@@ -26,7 +29,7 @@ jobs:
       AWS_ACCOUNT_ID: ${{ secrets.AWS_ACCOUNT_ID }}
       TF_STATE_BUCKET: ${{ secrets.TF_STATE_BUCKET }}
       TF_STATE_KEY: ${{ vars.TF_STATE_KEY }}
-      TF_VAR_EMAILS_LIST: ${{ secrets.TF_VAR_EMAILS_LIST }}
+      TF_VAR_NOTIFICATION_RECIPIENTS: ${{ secrets.TF_VAR_NOTIFICATION_RECIPIENTS }}
       AWS_ROLE_TO_ASSUME: ${{ secrets.AWS_ROLE_TO_ASSUME }}
       ROLE_SESSION_NAME: gha-plan-${{ github.run_id }}
       TF_ROOT_DIR: ./envs/dev
@@ -69,18 +72,21 @@ jobs:
           # Fail the step if any command in the pipeline fails
           set -euo pipefail
 
-          # Validate that the emails list is a non-empty array of non-empty strings without newlines
-          jq -e '
-            type == "array" and
-            length > 0 and
-            all(.[]; type == "string" and length > 0 and
-              (contains("\n") or contains("\r") | not))
-          ' <<< "$TF_VAR_EMAILS_LIST" > /dev/null
+          # Validate a single, non-empty map of email addresses.
+          if ! jq -e -s '
+            length == 1 and
+            (.[0] | type == "object" and length > 0 and
+              all(.[]; type == "string" and length > 0 and
+                (contains("\n") or contains("\r") | not)))
+          ' <<< "$TF_VAR_NOTIFICATION_RECIPIENTS" > /dev/null 2>&1; then
+            echo "::error::TF_VAR_NOTIFICATION_RECIPIENTS must be a non-empty JSON object of non-empty strings without newlines."
+            exit 1
+          fi
 
-          # Assign the emails list to a variable for masking
-          emails=$(jq -r '.[]' <<< "$TF_VAR_EMAILS_LIST")
+          # Extract map values for masking.
+          emails=$(jq -r '.[]' <<< "$TF_VAR_NOTIFICATION_RECIPIENTS")
 
-          # Mask each email in the list to prevent it from being exposed in subsequent Action logs
+          # Mask each email in subsequent Actions logs.
           while IFS= read -r email; do
             email=${email//%/%25}
             printf '::add-mask::%s\n' "$email"
@@ -107,9 +113,9 @@ jobs:
         working-directory: ${{ env.TF_ROOT_DIR }}
         run: |
           terraform plan -input=false -no-color \
-          -var-file=terraform.tfvars.example \
+          -var-file=dev.tfvars \
           -lock-timeout=5m \
-          -var="emails_list=$TF_VAR_EMAILS_LIST" \
+          -var="notification_recipients=$TF_VAR_NOTIFICATION_RECIPIENTS" \
           -out=.tfplan
 
       - name: Summary Terraform Plan
@@ -159,6 +165,14 @@ jobs:
           # Output the summary to the GitHub Actions output variable (name and value required)
           printf 'summary<<EOF\n%s\nEOF\n' "$SUMMARY" >> "$GITHUB_OUTPUT"
 
+      - name: Cleanup residual files
+        if: always()
+        working-directory: ${{ env.TF_ROOT_DIR }}
+        run: |
+          # Remove the Terraform plan file if it exists
+          if [[ -f ".tfplan" ]]; then
+            rm -f .tfplan
+          fi
 
   pr-comment:
     needs: terraform-plan

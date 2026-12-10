@@ -15,13 +15,13 @@ variable "region" {
 variable "github_repository" {
   description = "The ha-webapp GitHub repository in the format owner/repo"
   type        = string
-  default     = "kanutomay/terraform-aws-ha-webapp"
+  nullable    = false
 }
 
 variable "github_repo_sub_claim_prefix" {
   description = "The prefix for the GitHub repository sub claim in the OIDC token"
   type        = string
-  default     = "repo:kanutomay@66135891/terraform-aws-ha-webapp@1472644580"
+  nullable    = false
 }
 
 variable "application_terraform_state_bucket" {

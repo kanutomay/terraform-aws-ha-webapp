@@ -1,0 +1,94 @@
+$ # Account ID and role name replaced with placeholders.
+$ aws iam list-attached-role-policies --role-name example-ci-plan-role
+{
+    "AttachedPolicies": [
+        {
+            "PolicyName": "ha-webapp-github-actions-tfplan-alb-module",
+            "PolicyArn": "arn:aws:iam::123456789012:policy/ha-webapp-github-actions-tfplan-alb-module"
+        },
+        {
+            "PolicyName": "ha-webapp-github-actions-tfplan-compute-module",
+            "PolicyArn": "arn:aws:iam::123456789012:policy/ha-webapp-github-actions-tfplan-compute-module"
+        },
+        {
+            "PolicyName": "ha-webapp-github-actions-tfplan-network-module",
+            "PolicyArn": "arn:aws:iam::123456789012:policy/ha-webapp-github-actions-tfplan-network-module"
+        },
+        {
+            "PolicyName": "ha-webapp-github-actions-tfplan-observability-module",
+            "PolicyArn": "arn:aws:iam::123456789012:policy/ha-webapp-github-actions-tfplan-observability-module"
+        }
+    ]
+}
+$ # Set AWS region, run ID, session, and start time for CloudTrail lookup
+$ REGION="us-east-1"
+RUN_ID="48360996216"
+SESSION="gha-plan-48360996216"
+START="$(date -u -d '60 minutes ago' +%FT%TZ)"
+$
+$ # Lookup CloudTrail events for the session when assuming the role with web identity
+$ aws cloudtrail lookup-events \
+  --region "$REGION" \
+  --start-time "$START" \
+  --lookup-attributes \
+    AttributeKey=EventName,AttributeValue=AssumeRoleWithWebIdentity \
+  --output json |
+jq --arg session "$SESSION" '
+  .Events[].CloudTrailEvent | fromjson |
+  select(.requestParameters.roleSessionName == $session) |
+  {eventTime, eventName, errorCode, roleArn: .requestParameters.roleArn}
+'
+{
+  "eventTime": "2026-12-09T17:23:24Z",
+  "eventName": "AssumeRoleWithWebIdentity",
+  "errorCode": null,
+  "roleArn": "arn:aws:iam::123456789012:role/ha-webapp-github-actions-pr-plan"
+}
+$
+$ # Lookup CloudTrail events for the session
+$ aws cloudtrail lookup-events \
+  --region "$REGION" \
+  --start-time "$START" \
+  --output json |
+jq --arg session "$SESSION" '
+  .Events[].CloudTrailEvent | fromjson |
+  select((.userIdentity.arn // "") | endswith("/" + $session)) |
+  select(.errorCode != null) |
+  {eventTime, eventSource, eventName, errorCode, errorMessage}
+'
+{
+  "eventTime": "2026-12-09T17:23:43Z",
+  "eventSource": "ec2.amazonaws.com",
+  "eventName": "GetInstanceUefiData",
+  "errorCode": "Client.InvalidInstanceID.Malformed",
+  "errorMessage": "The instance ID 'ami-0f89c34c58de6af79' is malformed"
+}
+{
+  "eventTime": "2026-12-09T17:23:42Z",
+  "eventSource": "s3.amazonaws.com",
+  "eventName": "GetBucketCors",
+  "errorCode": "NoSuchCORSConfiguration",
+  "errorMessage": "The CORS configuration does not exist"
+}
+{
+  "eventTime": "2026-12-09T17:23:42Z",
+  "eventSource": "s3.amazonaws.com",
+  "eventName": "GetBucketWebsite",
+  "errorCode": "NoSuchWebsiteConfiguration",
+  "errorMessage": "The specified bucket does not have a website configuration"
+}
+{
+  "eventTime": "2026-12-09T17:23:42Z",
+  "eventSource": "s3.amazonaws.com",
+  "eventName": "GetBucketReplication",
+  "errorCode": "ReplicationConfigurationNotFoundError",
+  "errorMessage": "The replication configuration was not found"
+}
+{
+  "eventTime": "2026-12-09T17:23:42Z",
+  "eventSource": "s3.amazonaws.com",
+  "eventName": "GetBucketObjectLockConfiguration",
+  "errorCode": "ObjectLockConfigurationNotFoundError",
+  "errorMessage": "Object Lock configuration does not exist for this bucket"
+}
+$

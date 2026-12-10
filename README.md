@@ -1,5 +1,8 @@
 # AWS HA Web App: Terraform Capstone
 
+[![Static Checks](https://github.com/kanutomay/terraform-aws-ha-webapp/actions/workflows/static-checks.yml/badge.svg?branch=main)](https://github.com/kanutomay/terraform-aws-ha-webapp/actions/workflows/static-checks.yml)
+[![Terraform Plan](https://github.com/kanutomay/terraform-aws-ha-webapp/actions/workflows/terraform-plan.yml/badge.svg?event=pull_request)](https://github.com/kanutomay/terraform-aws-ha-webapp/actions/workflows/terraform-plan.yml)
+
 Terraform deploys an HTTP web app across multiple Availability Zones (AZs),
 demonstrating modular networking, load balancing, Auto Scaling, and monitoring.
 
@@ -7,6 +10,19 @@ demonstrating modular networking, load balancing, Auto Scaling, and monitoring.
 
 The diagram shows two AZs; the configuration accepts two to four. HTTPS is not
 configured.
+
+## Project capabilities
+
+- **Architecture:** Modular VPC, regional NAT, public ALB, and private EC2
+  instances across multiple AZs.
+- **Security:** Optional WAF, SSM access, encrypted storage, and scoped GitHub
+  OIDC permissions.
+- **Resilience:** Auto Scaling, health checks, and instance replacement across
+  AZs.
+- **Monitoring:** CloudWatch alarms and dashboard, SNS notifications, and VPC
+  and ALB logs.
+- **CI:** Terraform validation, linting, security scanning, and PR plans with
+  summaries.
 
 ## Design decisions
 
@@ -28,13 +44,13 @@ configured.
 .github/workflows/      Static checks and Terraform plan workflows
 bootstrap/github-oidc/  OIDC provider and CI plan role (separate state)
 docs/                   Architecture, dependency diagram, and selected evidence
-envs/dev/               Root module and deployment instructions
+envs/dev/               Dev root module, committed dev.tfvars, and deployment instructions
 modules/network/        VPC, subnets, routes, NAT, and S3 endpoint
 modules/alb/            Load balancer, access logs, and optional WAF
 modules/compute/        Launch template, Auto Scaling, and instance role
 modules/observability/  Flow logs, health check, alarms, and dashboard
-scripts/                Docs generation and GitHub variables/secrets setup
-validations/dev/env/    Recorded validation evidence
+scripts/                Docs generation, GitHub setup, and tests
+validations/            Recorded validation evidence
 ```
 
 See the [module dependency diagram](docs/terraform_modules_dependencies.png)
@@ -43,8 +59,9 @@ and [engineering notes](docs/engineering-notes.md).
 ## Deploy
 
 Requires Terraform >= 1.11, AWS credentials with appropriate permissions, and a
-separately managed S3 state bucket. Configure `AWS_PROFILE`, `TF_VAR_emails_list`,
-inputs, and the backend as described in [envs/dev/README.md](envs/dev/README.md).
+separately managed S3 state bucket. Configure `AWS_PROFILE`,
+`TF_VAR_notification_recipients`, inputs, and the backend as described in
+[envs/dev/README.md](envs/dev/README.md).
 
 ```sh
 cd envs/dev
@@ -53,13 +70,13 @@ terraform init -backend-config="bucket=<your-state-bucket>" \
   -backend-config="region=<your-state-bucket-region>"
 terraform fmt -check -recursive ../..
 terraform validate
-terraform plan
-terraform apply
-terraform destroy
+terraform plan -var-file=dev.tfvars
+terraform apply -var-file=dev.tfvars
+terraform destroy -var-file=dev.tfvars
 ```
 
-Confirm SNS subscriptions before testing.
-The S3 state bucket is managed separately and is not deleted by `terraform destroy`.
+Confirm SNS subscriptions before testing. The S3 state bucket is managed
+separately and is not deleted by `terraform destroy`.
 
 ## CI/CD
 
@@ -70,6 +87,13 @@ limitation described below:
 |---|---|
 | Static Checks | `terraform fmt` and `validate` (stack and bootstrap), TFLint, Trivy misconfiguration scan (HIGH/CRITICAL; accepted findings are ignored inline with a reason), and a terraform-docs drift check |
 | Terraform Plan | Authenticates to AWS through GitHub OIDC, runs `terraform plan` against the dev state, and posts a summary comment on the pull request |
+
+**Workflow diagrams:**
+
+- Static checks: [Mermaid flow](docs/static-checks-flow.md) ·
+  [PNG diagram](docs/static-checks-diagram.png)
+- Terraform plan: [Mermaid flow](docs/terraform-plan-flow.md) ·
+  [PNG diagram](docs/terraform-plan-diagram.png)
 
 Security controls:
 
@@ -83,14 +107,16 @@ Security controls:
   A separate job posts a counts-only summary without AWS credentials.
 - **Sensitive data.** Notification emails are masked in subsequent workflow logs,
   and resource addresses are omitted from the summary. State and saved plans can
-  still contain sensitive data and must be protected.
+  contain sensitive data and must be protected.
 - **Fork pull requests skip the AWS plan.** A skipped required check may count as
   successful, so fork contributions need a separate plan-review process.
-- **Supply chain.** All actions are pinned to commit SHAs and updated by Dependabot.
+- **Supply chain.** All actions are pinned to commit SHAs and updated by
+  Dependabot.
 - **Protected `main`.** A ruleset restricts deletion and force pushes and requires
-  a pull request, code-owner review, and the configured checks.
+  a pull request and the configured checks. `CODEOWNERS` assigns all paths to the
+  maintainer, so contributor PRs need maintainer review.
 
-`scripts/gen-docs.sh` regenerates module documentation with the same
+The `scripts/gen-docs.sh` script regenerates module documentation with the same
 terraform-docs version and settings as CI. See
 [bootstrap/github-oidc/README.md](bootstrap/github-oidc/README.md) for the
 one-time AWS setup.
@@ -106,12 +132,20 @@ The CI plan role was also tested against running dev infrastructure: the plan
 completed successfully with no managed-resource changes, and CloudTrail recorded
 the OIDC role assumption.
 
-- [Dashboard](docs/dashboard-validation.png): requests and healthy-target dips from an earlier run.
-- [Alarm notification](docs/alarm-notification.png): healthy targets below minimum.
+Re-validated on 2026-12-09 after replacing ReadOnlyAccess with scoped policies:
+no changes, and no access denials in CloudTrail.
+
+- [Dashboard](docs/dashboard-validation.png): requests and healthy-target dips
+  from an earlier run.
+- [Alarm notification](docs/alarm-notification.png): healthy targets below
+  minimum.
 - [Recovery notification](docs/alarm-recovery.png): alarm returned to OK.
 - [Empty-state CI run](docs/ci-empty-state/): plan proposed 54 creations.
 - [Live-state CI run](docs/ci-live-state/): plan reported no changes.
-- [IAM and CloudTrail validation](validations/ci-iam-cloudtrail-validation.log): role assumption and captured AWS responses.
+- [IAM and CloudTrail validation](validations/ci-iam-cloudtrail-validation_20261207.log):
+  role assumption and captured AWS responses. See the
+  [latest logs](validations/ci-iam-cloudtrail-validation_20261209.log) for
+  re-validation after replacing the ReadOnlyAccess policy.
 
 See [validation results](docs/validation-results.md) for the test overview and
 [validation artifacts](validations/dev/env/) for the full recorded logs.
@@ -123,8 +157,15 @@ processing, logging, storage, monitoring, WAF, and Route 53 may also incur
 charges. Destroy after use and check for remaining resources.
 
 Future work: an approval-gated apply workflow, Terraform tests, WAF logging,
-ALB HTTPS, and additional environments. The external check monitors the ALB's HTTP endpoint,
-not a custom domain or HTTPS journey.
+ALB HTTPS, and additional environments. The external check monitors the ALB's
+HTTP endpoint, not a custom domain or HTTPS journey.
+
+## AI assistance
+
+AI assistance was used to develop the recipient
+[test script](scripts/tests/notification_recipients.sh) and improve
+documentation. The tests run in CI on every pull request;
+deployment and CI validation remain the maintainer's responsibility.
 
 ## License
 

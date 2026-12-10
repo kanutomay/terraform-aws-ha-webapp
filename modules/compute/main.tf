@@ -123,7 +123,8 @@ resource "aws_autoscaling_group" "this" {
   instance_refresh {
     strategy = "Rolling"
     preferences {
-      min_healthy_percentage = 50
+      min_healthy_percentage = 100 # never drop below desired capacity
+      max_healthy_percentage = 200 # allowed to grow temporarily to launch replacements first
     }
   }
 

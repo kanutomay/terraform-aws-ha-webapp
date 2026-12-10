@@ -7,5 +7,4 @@ azs            = ["us-east-1a", "us-east-1b"]
 instance_type  = "t3.micro"
 asg_min_size   = 2
 asg_max_size   = 4
-enable_waf     = true
-emails_list    = ["john.doe@example.com"]
+enable_waf     = false

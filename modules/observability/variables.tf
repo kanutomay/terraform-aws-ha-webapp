@@ -11,20 +11,24 @@ variable "environment" {
     error_message = "The environment must be either 'dev', 'staging', or 'prod'."
   }
 }
-variable "emails_list" {
-  description = "List of email addresses for SNS topic subscriptions"
-  type        = list(string)
+variable "notification_recipients" {
+  description = "SNS subscription recipients indexed by logical name"
+  type        = map(string)
+  sensitive   = true
   validation {
-    condition     = length(var.emails_list) > 0
-    error_message = "The emails_list must contain at least one email address."
+    condition     = length(var.notification_recipients) > 0
+    error_message = "The notification_recipients must contain at least one recipient."
   }
   validation {
-    condition     = alltrue([for email in var.emails_list : can(regex(".+@.+\\..+", email))])
-    error_message = "All entries in emails_list must be valid email addresses."
+    condition     = alltrue([for email in var.notification_recipients : can(regex(".+@.+\\..+", email))])
+    error_message = "All entries in notification_recipients must be valid email addresses."
   }
   validation {
-    condition     = alltrue([for email in var.emails_list : email != "example@example.com"])
-    error_message = "The emails_list must not contain the placeholder email 'example@example.com'."
+    condition = alltrue([
+      for email in values(var.notification_recipients) :
+      !strcontains(lower(email), "@example")
+    ])
+    error_message = "The notification_recipients must not use an '@example' placeholder address."
   }
 }
 variable "vpc_id" {
