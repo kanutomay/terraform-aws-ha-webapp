@@ -184,6 +184,7 @@ No modules.
 |------|-------------|------|---------|:--------:|
 | <a name="input_application_terraform_state_bucket"></a> [application\_terraform\_state\_bucket](#input\_application\_terraform\_state\_bucket) | The ha-webapp S3 bucket name for storing the Terraform state | `string` | n/a | yes |
 | <a name="input_application_terraform_state_key"></a> [application\_terraform\_state\_key](#input\_application\_terraform\_state\_key) | The ha-webapp key for the Terraform state file in the S3 bucket | `string` | n/a | yes |
+| <a name="input_github_environment"></a> [github\_environment](#input\_github\_environment) | The GitHub environment for the ha-webapp | `string` | n/a | yes |
 | <a name="input_github_repo_sub_claim_prefix"></a> [github\_repo\_sub\_claim\_prefix](#input\_github\_repo\_sub\_claim\_prefix) | The prefix for the GitHub repository sub claim in the OIDC token | `string` | n/a | yes |
 | <a name="input_github_repository"></a> [github\_repository](#input\_github\_repository) | The ha-webapp GitHub repository in the format owner/repo | `string` | n/a | yes |
 | <a name="input_project"></a> [project](#input\_project) | The project name for the ha-webapp | `string` | `"ha-webapp"` | no |
@@ -197,6 +198,7 @@ No modules.
 | <a name="output_application_terraform_state_key"></a> [application\_terraform\_state\_key](#output\_application\_terraform\_state\_key) | The key for the application Terraform state file in the S3 bucket |
 | <a name="output_aws_account_id"></a> [aws\_account\_id](#output\_aws\_account\_id) | The AWS account ID for the ha-webapp |
 | <a name="output_aws_region"></a> [aws\_region](#output\_aws\_region) | The AWS region for the ha-webapp |
+| <a name="output_github_environment"></a> [github\_environment](#output\_github\_environment) | The GitHub environment for the ha-webapp |
 | <a name="output_github_oidc_role_arn"></a> [github\_oidc\_role\_arn](#output\_github\_oidc\_role\_arn) | The ARN of the GitHub Actions OIDC role |
 | <a name="output_github_repo_sub_claim_prefix"></a> [github\_repo\_sub\_claim\_prefix](#output\_github\_repo\_sub\_claim\_prefix) | The prefix for the GitHub repository sub claim in the OIDC token |
 | <a name="output_github_repository"></a> [github\_repository](#output\_github\_repository) | The ha-webapp GitHub repository in the format owner/repo |
