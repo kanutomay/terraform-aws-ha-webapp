@@ -24,9 +24,7 @@ data "aws_iam_policy_document" "github_oidc_assume_role" {
     condition {
       test     = "StringEquals"
       variable = "token.actions.githubusercontent.com:sub"
-      values   = ["${var.github_repo_sub_claim_prefix}:pull_request"]
-      # Use this line for environment-specific GitHub OIDC sub claim
-      # values   = ["repo:${var.github_repo}:environment:${var.github_environment}"]
+      values   = ["${var.github_repo_sub_claim_prefix}:environment:${var.github_environment}"]
     }
   }
 }
