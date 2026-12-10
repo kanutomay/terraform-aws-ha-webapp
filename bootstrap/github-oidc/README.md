@@ -64,6 +64,9 @@ terraform plan
 terraform apply
 ```
 
+The bootstrap's state key is fixed in `backend.tf`
+(`bootstrap/github-oidc/terraform.tfstate`), so `init` only needs the bucket and region.
+
 ## Post-Deployment: GitHub Secrets and Variables
 
 After successfully applying this bootstrap configuration, copy

@@ -21,8 +21,8 @@ deployment. The S3 backend is managed separately from these resources.
 4. Copy `environment.tfvars.example` to create another environment's file;
    `dev.tfvars` holds the committed dev values used by CI.
 5. Set `TF_VAR_notification_recipients` to a map of logical names to email
-   addresses you control. Do not set `notification_recipients` in the copied
-   `dev.tfvars` if using the environment variable: `-var-file` values take
+   addresses you control. Do not set `notification_recipients` in `dev.tfvars`
+   if using the environment variable: `-var-file` values take
    precedence. Confirm the SNS subscription emails. Addresses remain in
    Terraform state and may appear in plan output; protect both.
 6. Initialize with your own backend values, check formatting and validate the
@@ -53,10 +53,11 @@ deployment. The S3 backend is managed separately from these resources.
    destruction until handled separately. The state bucket is not destroyed by
    this configuration.
 
-The example `.tfvars` file contains commented email placeholders; do not commit
-real email addresses, credentials, plans, state, or local variable files. CI uses
-`dev.tfvars` from the repository explicitly; keep sensitive recipients separate
-from it. Terraform does not load `dev.tfvars` automatically.
+`dev.tfvars` is committed and used by CI, so keep it free of sensitive values:
+supply `notification_recipients` through `TF_VAR_notification_recipients`
+instead. Never commit real email addresses, credentials, plans or state.
+Terraform does not load `dev.tfvars` automatically; pass it with `-var-file`.
+`environment.tfvars.example` contains only placeholders.
 
 ## Updating generated references
 
@@ -71,7 +72,7 @@ module):
 ./scripts/gen-docs.sh
 ```
 
-### Upgrading from `emails_list`
+## Upgrading from `emails_list`
 
 Subscriptions are now keyed by logical name instead of email address, so an
 existing deployment plans a delete and create for each one, and every recipient

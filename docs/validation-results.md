@@ -21,6 +21,18 @@ account ID has been replaced with `123456789012` and email addresses with
 | Instance hardening | ✅ IMDSv2 is `required` on all instances, and the provider's default tags propagate to ASG instances. | [testing log](../validations/dev/env/terraform_testing_output.log) |
 | Logging | ✅ ALB access logs and VPC flow logs (Parquet, hourly partitions) were delivered to their S3 buckets. | [testing log](../validations/dev/env/terraform_testing_output.log) |
 
+## CI validation
+
+- An empty-state CI plan proposed 54 creations; a live-state plan reported no
+  changes. See the [empty-state evidence](ci-empty-state/) and
+  [live-state evidence](ci-live-state/).
+- On 9 December 2026, the live-state plan was re-validated after replacing
+  `ReadOnlyAccess` with scoped policies and reported no changes. The
+  [CloudTrail and IAM log](../validations/ci-iam-cloudtrail-validation_20261209.log)
+  records the four attached module policies and a successful OIDC role
+  assumption. The recorded session lookup returned no access-denied events,
+  although it did include other API errors.
+
 ## How the tests were run
 
 1. `terraform apply`, then confirm the SNS email subscription.
@@ -36,7 +48,10 @@ account ID has been replaced with `123456789012` and email addresses with
 
 ## Known limitations
 
-- Single manual run, not an automated test suite.
+- Application results above come from a single manual run, not an automated
+  test suite. CI validation was performed separately.
+- The recorded CI re-validation covers one session and region; it does not
+  establish that all possible provider operations have sufficient permissions.
 - Availability was sampled with repeated requests rather than measured, so
   downtime and recovery time are not quantified. A few requests during the
   termination window returned no response. An AZ-wide outage was not tested.

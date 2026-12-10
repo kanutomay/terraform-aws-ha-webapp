@@ -13,11 +13,16 @@ configured.
 
 ## Project capabilities
 
-- **Architecture:** Modular VPC, regional NAT, public ALB, and private EC2 instances across multiple AZs.
-- **Security:** Optional WAF, SSM access, encrypted storage, and scoped GitHub OIDC permissions.
-- **Resilience:** Auto Scaling, health checks, and instance replacement across AZs.
-- **Monitoring:** CloudWatch alarms and dashboard, SNS notifications, and VPC and ALB logs.
-- **CI:** Terraform validation, linting, security scanning, and PR plans with summaries.
+- **Architecture:** Modular VPC, regional NAT, public ALB, and private EC2
+  instances across multiple AZs.
+- **Security:** Optional WAF, SSM access, encrypted storage, and scoped GitHub
+  OIDC permissions.
+- **Resilience:** Auto Scaling, health checks, and instance replacement across
+  AZs.
+- **Monitoring:** CloudWatch alarms and dashboard, SNS notifications, and VPC
+  and ALB logs.
+- **CI:** Terraform validation, linting, security scanning, and PR plans with
+  summaries.
 
 ## Design decisions
 
@@ -39,13 +44,13 @@ configured.
 .github/workflows/      Static checks and Terraform plan workflows
 bootstrap/github-oidc/  OIDC provider and CI plan role (separate state)
 docs/                   Architecture, dependency diagram, and selected evidence
-envs/dev/               Root module and deployment instructions
+envs/dev/               Dev root module, committed dev.tfvars, and deployment instructions
 modules/network/        VPC, subnets, routes, NAT, and S3 endpoint
 modules/alb/            Load balancer, access logs, and optional WAF
 modules/compute/        Launch template, Auto Scaling, and instance role
 modules/observability/  Flow logs, health check, alarms, and dashboard
-scripts/                Docs generation and GitHub variables/secrets setup
-validations/dev/env/    Recorded validation evidence
+scripts/                Docs generation, GitHub setup, and tests
+validations/            Recorded validation evidence
 ```
 
 See the [module dependency diagram](docs/terraform_modules_dependencies.png)
@@ -70,8 +75,8 @@ terraform apply -var-file=dev.tfvars
 terraform destroy -var-file=dev.tfvars
 ```
 
-Confirm SNS subscriptions before testing.
-The S3 state bucket is managed separately and is not deleted by `terraform destroy`.
+Confirm SNS subscriptions before testing. The S3 state bucket is managed
+separately and is not deleted by `terraform destroy`.
 
 ## CI/CD
 
@@ -85,8 +90,10 @@ limitation described below:
 
 **Workflow diagrams:**
 
-- Static checks: [Mermaid flow](docs/static-checks-flow.md) · [PNG diagram](docs/static-checks-diagram.png)
-- Terraform plan: [Mermaid flow](docs/terraform-plan-flow.md) · [PNG diagram](docs/terraform-plan-diagram.png)
+- Static checks: [Mermaid flow](docs/static-checks-flow.md) ·
+  [PNG diagram](docs/static-checks-diagram.png)
+- Terraform plan: [Mermaid flow](docs/terraform-plan-flow.md) ·
+  [PNG diagram](docs/terraform-plan-diagram.png)
 
 Security controls:
 
@@ -103,11 +110,13 @@ Security controls:
   contain sensitive data and must be protected.
 - **Fork pull requests skip the AWS plan.** A skipped required check may count as
   successful, so fork contributions need a separate plan-review process.
-- **Supply chain.** All actions are pinned to commit SHAs and updated by Dependabot.
+- **Supply chain.** All actions are pinned to commit SHAs and updated by
+  Dependabot.
 - **Protected `main`.** A ruleset restricts deletion and force pushes and requires
-  a pull request, code-owner review, and the configured checks.
+  a pull request and the configured checks. `CODEOWNERS` assigns all paths to the
+  maintainer, so contributor PRs need maintainer review.
 
-`scripts/gen-docs.sh` regenerates module documentation with the same
+The `scripts/gen-docs.sh` script regenerates module documentation with the same
 terraform-docs version and settings as CI. See
 [bootstrap/github-oidc/README.md](bootstrap/github-oidc/README.md) for the
 one-time AWS setup.
@@ -123,12 +132,20 @@ The CI plan role was also tested against running dev infrastructure: the plan
 completed successfully with no managed-resource changes, and CloudTrail recorded
 the OIDC role assumption.
 
-- [Dashboard](docs/dashboard-validation.png): requests and healthy-target dips from an earlier run.
-- [Alarm notification](docs/alarm-notification.png): healthy targets below minimum.
+Re-validated on 2026-12-09 after replacing ReadOnlyAccess with scoped policies:
+no changes, and no access denials in CloudTrail.
+
+- [Dashboard](docs/dashboard-validation.png): requests and healthy-target dips
+  from an earlier run.
+- [Alarm notification](docs/alarm-notification.png): healthy targets below
+  minimum.
 - [Recovery notification](docs/alarm-recovery.png): alarm returned to OK.
 - [Empty-state CI run](docs/ci-empty-state/): plan proposed 54 creations.
 - [Live-state CI run](docs/ci-live-state/): plan reported no changes.
-- [IAM and CloudTrail validation](validations/ci-iam-cloudtrail-validation.log): role assumption and captured AWS responses.
+- [IAM and CloudTrail validation](validations/ci-iam-cloudtrail-validation_20261207.log):
+  role assumption and captured AWS responses. See the
+  [latest logs](validations/ci-iam-cloudtrail-validation_20261209.log) for
+  re-validation after replacing the ReadOnlyAccess policy.
 
 See [validation results](docs/validation-results.md) for the test overview and
 [validation artifacts](validations/dev/env/) for the full recorded logs.
@@ -140,14 +157,15 @@ processing, logging, storage, monitoring, WAF, and Route 53 may also incur
 charges. Destroy after use and check for remaining resources.
 
 Future work: an approval-gated apply workflow, Terraform tests, WAF logging,
-ALB HTTPS, and additional environments. The external check monitors the ALB's HTTP endpoint,
-not a custom domain or HTTPS journey.
+ALB HTTPS, and additional environments. The external check monitors the ALB's
+HTTP endpoint, not a custom domain or HTTPS journey.
 
 ## AI assistance
 
-AI assistance was used to develop the recipient test script and improve
-documentation. The tests were run locally; deployment and CI validation remain
-the maintainer's responsibility.
+AI assistance was used to develop the recipient
+[test script](scripts/tests/notification_recipients.sh) and improve
+documentation. The tests run in CI on every pull request;
+deployment and CI validation remain the maintainer's responsibility.
 
 ## License
 
