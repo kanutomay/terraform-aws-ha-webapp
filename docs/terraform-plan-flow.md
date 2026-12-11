@@ -19,13 +19,16 @@ flowchart TD
     subgraph AWS["AWS account"]
         STS["AWS STS<br/>AssumeRoleWithWebIdentity"]
         Role["Scoped PR-plan IAM role"]
+        IdP["IAM OIDC provider"]
         State["S3 application state<br/>and lock file"]
         Infra["Application infrastructure"]
     end
 
     Plan -->|Request token| OIDC
-    OIDC -->|Assume role| STS
-    Role -->|Trust and permissions| STS
+    OIDC -->|JWT| Plan
+    Plan -->|Assume role with Web Identity| STS
+    STS -->|Validate trust policy| Role
+    STS -->|Validate token| IdP
     STS -->|Temporary credentials| Plan
     Plan -->|Read state;<br/>manage lock| State
     Plan -->|Read and refresh| Infra
