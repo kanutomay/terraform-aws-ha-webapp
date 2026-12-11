@@ -39,6 +39,7 @@ ROLE_ARN="$(tf github_oidc_role_arn)"
 STATE_BUCKET="$(tf application_terraform_state_bucket)"
 STATE_KEY="$(tf application_terraform_state_key)"
 REGION="$(tf aws_region)"
+GITHUB_ENVIRONMENT="$(tf github_environment)"
 
 # Ensure the secrets file exists and required Terraform outputs are available
 if [[ ! -r "$SECRETS_FILE" ]]; then
@@ -85,14 +86,23 @@ fi
 # Verify that the GitHub repository exists and is accessible
 gh repo view "$REPO" >/dev/null
 
+#Verify that the GitHub environment exists
+if ! gh api \
+  "repos/${REPO}/environments/${GITHUB_ENVIRONMENT}" \
+  >/dev/null; then
+
+  echo "ERROR: GitHub environment '$GITHUB_ENVIRONMENT' does not exist or is not accessible in repository '$REPO'." >&2
+  exit 1
+fi
+
 # Set GitHub secrets and variables for the repository
-gh secret   set AWS_ACCOUNT_ID     --repo "$REPO"   --body "$ACCOUNT_ID"
-gh secret   set AWS_ROLE_TO_ASSUME --repo "$REPO"   --body "$ROLE_ARN"
-gh secret   set TF_STATE_BUCKET    --repo "$REPO"   --body "$STATE_BUCKET"
-gh variable set TF_STATE_KEY       --repo "$REPO"   --body "$STATE_KEY"
-gh variable set AWS_REGION         --repo "$REPO"   --body "$REGION"
+gh secret   set AWS_ACCOUNT_ID     --repo "$REPO" --env "$GITHUB_ENVIRONMENT" --body "$ACCOUNT_ID"
+gh secret   set AWS_ROLE_TO_ASSUME --repo "$REPO" --env "$GITHUB_ENVIRONMENT" --body "$ROLE_ARN"
+gh secret   set TF_STATE_BUCKET    --repo "$REPO" --env "$GITHUB_ENVIRONMENT" --body "$STATE_BUCKET"
+gh variable set TF_STATE_KEY       --repo "$REPO" --env "$GITHUB_ENVIRONMENT" --body "$STATE_KEY"
+gh variable set AWS_REGION         --repo "$REPO" --env "$GITHUB_ENVIRONMENT" --body "$REGION"
 
 # Set the TF_VAR_NOTIFICATION_RECIPIENTS secret for the repository
-printf '%s' "$recipients" | gh secret set TF_VAR_NOTIFICATION_RECIPIENTS --repo "$REPO"
+printf '%s' "$recipients" | gh secret set TF_VAR_NOTIFICATION_RECIPIENTS --repo "$REPO" --env "$GITHUB_ENVIRONMENT"
 
-echo "SUCCESS: GitHub configuration completed for $REPO."
+echo "SUCCESS: GitHub configuration completed for $REPO in environment $GITHUB_ENVIRONMENT."

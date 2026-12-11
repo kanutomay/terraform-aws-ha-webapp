@@ -20,8 +20,8 @@ cat > "$tmp/bin/gh" <<'EOF'
 #!/usr/bin/env bash
 printf '%s\n' "$*" >> "$GH_CALLS"
 if [[ "$1 $2 $3" == "secret set TF_VAR_NOTIFICATION_RECIPIENTS" ]]; then
-  if [[ $# -ne 5 || "$4" != "--repo" ]]; then
-    echo "Expected a single secret value on stdin, not an env file." >&2
+  if [[ $# -ne 7 || "$4" != "--repo" || "$6" != "--env" ]]; then
+    echo "Expected repository and environment options with the secret value on stdin." >&2
     exit 1
   fi
   cat > "$GH_SECRET"

@@ -6,13 +6,14 @@ flowchart TD
     PR --> Origin{"Same-repository PR?"}
 
     subgraph GitHub["GitHub Actions"]
-        Static["Static checks<br/>fmt, validate, TFLint,<br/>Trivy, terraform-docs"]
-        Origin -->|Yes| Plan["Terraform plan job<br/>OIDC permission"]
+        Static["Static checks<br/>recipient tests, fmt, validate,<br/>TFLint, Trivy, terraform-docs"]
+        Origin -->|Yes| Approval["Environment protection<br/>manual approval"]
+        Approval --> Plan["Terraform plan job<br/>OIDC permission"]
         Origin -->|No: fork| Skip["Skip AWS plan and comment"]
         OIDC["GitHub OIDC token"]
 
-        Plan -->|Successful plan:<br/>counts only| Comment["PR comment job<br/>PR-write permission"]
-        Comment --> PRComment["Create or update<br/>PR summary comment"]
+        Plan -->|Success: counts only<br/>Failure: status and run link| Comment["PR comment job<br/>PR-write permission"]
+        Comment --> PRComment["Create or update<br/>PR comment"]
     end
 
     subgraph AWS["AWS account"]

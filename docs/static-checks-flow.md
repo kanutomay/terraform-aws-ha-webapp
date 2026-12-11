@@ -6,7 +6,8 @@ flowchart TD
     Push["Push to main<br/>(subject to path filters)"] --> Checkout
 
     subgraph Static["Static checks job"]
-        Checkout["Checkout code"] --> SetupTF["Set up Terraform"]
+        Checkout["Checkout code"] --> Recipients["Test notification recipients"]
+        Recipients --> SetupTF["Set up Terraform"]
         SetupTF --> Format["Terraform format check"]
         Format --> Validate["Initialize and validate<br/>application and bootstrap"]
         Validate --> TFLint["TFLint"]

@@ -24,6 +24,7 @@ jobs:
 
     # Only run this job if the pull request is from the same repository
     if: github.event.pull_request.head.repo.full_name == github.repository
+    environment: terraform-plan-dev
     env:
       AWS_REGION: ${{ vars.AWS_REGION }}
       AWS_ACCOUNT_ID: ${{ secrets.AWS_ACCOUNT_ID }}
@@ -180,8 +181,7 @@ jobs:
       pull-requests: write   # Required to manage pull request comments
 
     # Only run this job for pull requests from the same repository
-    if: >-
-      github.event.pull_request.head.repo.full_name == github.repository
+    if: ${{ !cancelled() && github.event.pull_request.head.repo.full_name == github.repository }}
     runs-on: ubuntu-latest
     timeout-minutes: 20 # Set the maximum time for the job to run before timing out
     steps:
@@ -192,27 +192,38 @@ jobs:
           GH_REPO: ${{ github.repository }} # GitHub repository name
           PR_NUMBER: ${{ github.event.pull_request.number }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          PLAN_RESULT: ${{ needs.terraform-plan.result }}
           SUMMARY: ${{ needs.terraform-plan.outputs.tf_plan_summary }}
         run: |
           # Fail the step if any command in the pipeline fails
           set -o pipefail
 
-          # Fail the step if SUMMARY is empty
-          if [[ -z "$SUMMARY" ]]; then
-            echo "Error: Terraform plan summary is missing." >&2
-            exit 1
-          fi
+          if [[ "$PLAN_RESULT" == "success" ]]; then
+            # Fail the step if SUMMARY is empty
+            if [[ -z "$SUMMARY" ]]; then
+              echo "Error: Terraform plan summary is missing." >&2
+              exit 1
+            fi
 
-          # Print to markdown file the final Summary
-          printf '%s\n' \
-            '### 📝 Terraform Plan Summary' \
-            '' \
-            '| Action | Count |' \
-            '|---|---:|' \
-            "$SUMMARY" \
-            '' \
-            "[Workflow run]($RUN_URL)" \
-            > comment.md
+            # Print to markdown file the final Summary
+            printf '%s\n' \
+              '### 📝 Terraform Plan Summary' \
+              '' \
+              '| Action | Count |' \
+              '|---|---:|' \
+              "$SUMMARY" \
+              '' \
+              "[Workflow run]($RUN_URL)" \
+              > comment.md
+          else
+            printf '%s\n' \
+              '### ❌ Terraform plan failed' \
+              '' \
+              "The Terraform plan job finished with status: \`$PLAN_RESULT\`." \
+              '' \
+              "[View workflow run]($RUN_URL)" \
+              > comment.md
+          fi
 
           # Post the comment to the pull request using the GitHub CLI
           gh pr comment "$PR_NUMBER" --body-file comment.md --edit-last --create-if-none
