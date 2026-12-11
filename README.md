@@ -85,7 +85,7 @@ limitation described below:
 
 | Workflow | What it does |
 |---|---|
-| Static Checks | `terraform fmt` and `validate` (stack and bootstrap), TFLint, Trivy misconfiguration scan (HIGH/CRITICAL; accepted findings are ignored inline with a reason), and a terraform-docs drift check |
+| Static Checks | Notification recipient tests, `terraform fmt` and `validate` (stack and bootstrap), TFLint, Trivy misconfiguration scan (HIGH/CRITICAL; accepted findings are ignored inline with a reason), and a terraform-docs drift check |
 | Terraform Plan | After environment approval, authenticates to AWS through GitHub OIDC, runs `terraform plan` against the dev state, and posts a summary or failure notice on the pull request |
 
 **Workflow diagrams:**
@@ -93,8 +93,7 @@ limitation described below:
 - Static checks: [Mermaid flow](docs/static-checks-flow.md) ·
   [PNG diagram](docs/static-checks-diagram.png)
 - Terraform plan: [Mermaid flow](docs/terraform-plan-flow.md) ·
-  [PNG diagram](docs/terraform-plan-diagram.png) (earlier version, before the
-  environment approval gate)
+  [PNG diagram](docs/terraform-plan-diagram.png)
 
 Security controls:
 

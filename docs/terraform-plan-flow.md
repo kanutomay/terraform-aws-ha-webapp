@@ -6,7 +6,7 @@ flowchart TD
     PR --> Origin{"Same-repository PR?"}
 
     subgraph GitHub["GitHub Actions"]
-        Static["Static checks<br/>fmt, validate, TFLint,<br/>Trivy, terraform-docs"]
+        Static["Static checks<br/>recipient tests, fmt, validate,<br/>TFLint, Trivy, terraform-docs"]
         Origin -->|Yes| Approval["Environment protection<br/>manual approval"]
         Approval --> Plan["Terraform plan job<br/>OIDC permission"]
         Origin -->|No: fork| Skip["Skip AWS plan and comment"]
