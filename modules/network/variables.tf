@@ -24,18 +24,24 @@ variable "vpc_cidr_block" {
   }
 }
 variable "azs" {
-  description = "The list of availability zones for the environment"
-  type        = list(string)
+  description = "Availability zones mapped to permanent subnet numbers"
+  type        = map(number)
+
   validation {
     condition = (
       length(var.azs) >= 2 &&
       length(var.azs) <= 4 &&
-      length(distinct(var.azs)) == length(var.azs)
+      length(distinct(values(var.azs))) == length(var.azs) &&
+      alltrue([
+        for n in values(var.azs) :
+        n == null ? false : n >= 0 && n <= 3 && n == floor(n)
+      ])
     )
-    error_message = "Specify between 2 and 4 unique availability zones."
+    error_message = "Specify 2 to 4 AZs with unique whole subnet numbers from 0 to 3."
   }
+
   validation {
-    condition     = alltrue([for az in var.azs : contains(data.aws_availability_zones.available.names, az)])
+    condition     = alltrue([for az in keys(var.azs) : contains(data.aws_availability_zones.available.names, az)])
     error_message = "All availability zones must be valid and available."
   }
 }

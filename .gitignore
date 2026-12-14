@@ -10,6 +10,9 @@ schema.json
 # Exclude project guidelines file
 project_guidelines.md
 
+# Exclude Labs directory
+Labs/
+
 # Exclude error log files
 bootstrap/github-oidc/issues/
 

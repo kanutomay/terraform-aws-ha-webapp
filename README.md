@@ -29,7 +29,7 @@ configured.
 | Design decision | Rationale and trade-off |
 |---|---|
 | Regional NAT gateway | One gateway expands across AZs automatically, with no per-AZ gateways or route tables to manage. Billed per active AZ, so it simplifies operations but doesn't reduce cost. |
-| Fixed subnet offsets | Public subnets take indexes 0–3 and private subnets 4–7, so adding an AZ never renumbers existing subnets (which would force their replacement). Limits the design to four AZs. |
+| Stable subnet assignments | Each AZ has an explicit, unique subnet number. Public subnets use numbers 0–3 and private subnets use the same numbers plus 4. Adding an AZ does not change existing CIDRs, provided existing assignments remain unchanged. The design supports up to four AZs. |
 | Module-owned logging resources | Each log bucket lives in the module that produces the logs (ALB logs in `alb`, flow logs in `observability`), so ownership is clear and module dependencies stay one-way. |
 | WAF enabled by default outside dev | Production-like environments get managed-rule protection by default, while dev avoids the cost unless `enable_waf` overrides it. |
 | Route 53 alarms in `us-east-1` | Route 53 health-check metrics are published only in `us-east-1`, so the external-availability alarm and its SNS topic must live there whatever the deployment region. |

@@ -115,7 +115,7 @@ No resources.
 |------|-------------|------|---------|:--------:|
 | <a name="input_asg_max_size"></a> [asg\_max\_size](#input\_asg\_max\_size) | The maximum size of the auto scaling group | `number` | n/a | yes |
 | <a name="input_asg_min_size"></a> [asg\_min\_size](#input\_asg\_min\_size) | The minimum size of the auto scaling group | `number` | n/a | yes |
-| <a name="input_azs"></a> [azs](#input\_azs) | The availability zones | `list(string)` | n/a | yes |
+| <a name="input_azs"></a> [azs](#input\_azs) | Availability zones mapped to permanent subnet numbers | `map(number)` | n/a | yes |
 | <a name="input_enable_waf"></a> [enable\_waf](#input\_enable\_waf) | Flag to enable WAF | `bool` | `null` | no |
 | <a name="input_environment"></a> [environment](#input\_environment) | The environment name | `string` | n/a | yes |
 | <a name="input_instance_type"></a> [instance\_type](#input\_instance\_type) | The instance type for the compute module | `string` | n/a | yes |

@@ -1,9 +1,9 @@
 locals {
   # Local subnets assignment for the network module using offset to differentiate public and private subnets
   public_subnets = {
-    for i, v in var.azs : v => cidrsubnet(var.vpc_cidr_block, 3, i + 0)
+    for az, n in var.azs : az => cidrsubnet(var.vpc_cidr_block, 3, n + 0)
   }
   private_subnets = {
-    for i, v in var.azs : v => cidrsubnet(var.vpc_cidr_block, 3, i + 4)
+    for az, n in var.azs : az => cidrsubnet(var.vpc_cidr_block, 3, n + 4)
   }
 }
