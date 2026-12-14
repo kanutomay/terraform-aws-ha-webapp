@@ -39,7 +39,7 @@ AZs and an IPv4 VPC prefix from `/16` to `/24`.
 
 | Name | Description | Type | Default | Required |
 |------|-------------|------|---------|:--------:|
-| <a name="input_azs"></a> [azs](#input\_azs) | The list of availability zones for the environment | `list(string)` | n/a | yes |
+| <a name="input_azs"></a> [azs](#input\_azs) | Availability zones mapped to permanent subnet numbers | `map(number)` | n/a | yes |
 | <a name="input_environment"></a> [environment](#input\_environment) | The environment name (e.g., dev, staging, prod) | `string` | n/a | yes |
 | <a name="input_project"></a> [project](#input\_project) | The project name | `string` | n/a | yes |
 | <a name="input_vpc_cidr_block"></a> [vpc\_cidr\_block](#input\_vpc\_cidr\_block) | The CIDR block for the VPC | `string` | n/a | yes |

@@ -20,8 +20,8 @@ variable "region" {
 }
 
 variable "azs" {
-  description = "The availability zones"
-  type        = list(string)
+  description = "Availability zones mapped to permanent subnet numbers"
+  type        = map(number)
 }
 
 variable "enable_waf" {

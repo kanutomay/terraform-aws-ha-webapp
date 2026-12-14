@@ -3,7 +3,13 @@ project        = "your-project-name"
 environment    = "your-environment"
 vpc_cidr_block = "your-vpc-cidr-block"
 region         = "your-region"
-azs            = ["you-az1", "your-az2", "your-azN"]
+azs = {
+  "your-az1" = 0,
+  "your-az2" = 1,
+  "your-az3" = 2,
+  "your-az4" = 3
+
+}
 instance_type  = "your-instance-type"
 asg_min_size   = 2    # Set the required minimum size
 asg_max_size   = 4    # Set the required maximum size
